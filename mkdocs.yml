@@ -1,0 +1,76 @@
+site_name: 0374 Administració de sistemes operatius
+site_description: Teoria del mòdul 0374 (MP06) Administració de sistemes operatius – CFGS ASIX perfil ciberseguretat, 2n curs
+site_author: Diego González
+site_url: https://diegogonzalez48.github.io/0374-Administracio-sistemes-operatius/
+repo_url: https://github.com/diegogonzalez48/0374-Administracio-sistemes-operatius
+repo_name: 0374-Administracio-sistemes-operatius
+edit_uri: edit/main/docs/
+docs_dir: docs
+theme:
+  name: material
+  language: ca
+  # Fonts del sistema: el navegador no contacta amb Google Fonts.
+  font: false
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Mode fosc
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Mode clar
+nav:
+  - Inici: index.md
+  - Laboratori: laboratori.md
+  - "RA2 · Processos":
+      - "A1 · Infraestructura, arrencada i informació del sistema": a1-infraestructura-arrencada.md
+      - "A2 · Processos i serveis": a2-processos.md
+  - "RA1 · Servei de directori":
+      - "A3 · Active Directory i LDAP": a3-directori.md
+  - "RA4 · Administració remota":
+      - "A4 · Administració remota segura": a4-administracio-remota.md
+  - "RA6 · Integració heterogènia":
+      - "A5 · Integració de sistemes lliures i propietaris": a5-integracio.md
+  - "RA5 · Impressió":
+      - "A6 · Servidors d'impressió": a6-impressio.md
+  - "RA3 · Automatització":
+      - "A7 · Automatització de tasques": a7-automatitzacio.md
+  - "RA7 · Guions":
+      - "A8 · Guions de Bash i PowerShell": a8-guions.md
+  - Annexos:
+      - "Annex I · Ampliació cap a C037": annex-c037.md
+      - "Annex II · Ampliació cap a C038": annex-c038.md
+      - "Annex III · Matriu de coordinació": annex-matriu.md
+  - Bibliografia i certificacions: bibliografia.md
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - def_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
