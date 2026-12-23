@@ -35,22 +35,25 @@ theme:
         name: Mode clar
 nav:
   - Inici: index.md
-  - Laboratori: laboratori.md
-  - "RA2 · Processos":
-      - "A1 · Infraestructura, arrencada i informació del sistema": a1-infraestructura-arrencada.md
-      - "A2 · Processos i serveis": a2-processos.md
-  - "RA1 · Servei de directori":
-      - "A3 · Active Directory i LDAP": a3-directori.md
-  - "RA4 · Administració remota":
-      - "A4 · Administració remota segura": a4-administracio-remota.md
-  - "RA6 · Integració heterogènia":
-      - "A5 · Integració de sistemes lliures i propietaris": a5-integracio.md
-  - "RA5 · Impressió":
-      - "A6 · Servidors d'impressió": a6-impressio.md
-  - "RA3 · Automatització":
-      - "A7 · Automatització de tasques": a7-automatitzacio.md
-  - "RA7 · Guions":
-      - "A8 · Guions de Bash i PowerShell": a8-guions.md
+  - Teoria del currículum:
+      - teoria/index.md
+      - "1. Servei de directori": teoria/1-directori.md
+      - "2. Processos del sistema": teoria/2-processos.md
+      - "3. Informació del sistema": teoria/3-informacio-sistema.md
+      - "4. Administració remota": teoria/4-administracio-remota.md
+      - "5. Servidors d'impressió": teoria/5-impressio.md
+      - "6. Integració de sistemes": teoria/6-integracio.md
+      - "7. Llenguatges de scripting": teoria/7-scripting.md
+  - Guia del laboratori:
+      - Laboratori: laboratori.md
+      - "RA2 · A1 · Infraestructura, arrencada i informació del sistema": a1-infraestructura-arrencada.md
+      - "RA2 · A2 · Processos i serveis": a2-processos.md
+      - "RA1 · A3 · Active Directory i LDAP": a3-directori.md
+      - "RA4 · A4 · Administració remota segura": a4-administracio-remota.md
+      - "RA6 · A5 · Integració de sistemes lliures i propietaris": a5-integracio.md
+      - "RA5 · A6 · Servidors d'impressió": a6-impressio.md
+      - "RA3 · A7 · Automatització de tasques": a7-automatitzacio.md
+      - "RA7 · A8 · Guions de Bash i PowerShell": a8-guions.md
   - Annexos:
       - "Annex I · Ampliació cap a C037": annex-c037.md
       - "Annex II · Ampliació cap a C038": annex-c038.md

@@ -63,7 +63,10 @@ com a màxim, «regular».
 
 ## Com fer servir aquests apunts
 
-Cada pàgina segueix la mateixa estructura:
+- **[Teoria del currículum](teoria/index.md)**: els continguts oficials del mòdul, amb els mateixos títols i la mateixa numeració, explicats de manera general. És la referència per estudiar i preparar les proves.
+- **Guia del laboratori** (les pàgines A1, A2…): com es fa amb els equips de l'aula, activitat per activitat.
+
+Cada pàgina de la guia segueix la mateixa estructura:
 
 1. **Pràctiques de l'activitat**: què es fa al laboratori.
 2. **Teoria**: conceptes, amb ordres, rutes de configuració i ports reals.
