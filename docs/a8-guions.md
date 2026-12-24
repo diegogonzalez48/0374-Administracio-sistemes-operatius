@@ -371,6 +371,7 @@ source /usr/local/lib/asix/comu.sh
 requereix_root
 LOG=/var/log/comptes.log
 
+install -d -m 700 /root/baixes                                  # carpetes arxivades de les baixes
 CSV=${1:?Cal indicar el fitxer CSV}
 [[ -r "$CSV" ]] || { log ERROR "No es pot llegir $CSV"; exit 1; }
 
@@ -403,7 +404,7 @@ tail -n +2 "$CSV" | while IFS=';' read -r accio usuari nom cognom dept; do
         *) log ERROR "Acció desconeguda per a $usuari: $accio" ;;
     esac
 done
-chmod 600 /root/contrasenyes-inicials.csv
+[[ ! -f /root/contrasenyes-inicials.csv ]] || chmod 600 /root/contrasenyes-inicials.csv
 ```
 
 ### 5.2 PowerShell (Active Directory)

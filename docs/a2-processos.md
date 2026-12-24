@@ -250,9 +250,12 @@ WantedBy=multi-user.target
 ```bash
 # systemctl daemon-reload
 # systemctl enable --now vigila-disc.service
-# systemctl kill vigila-disc.service       # simula una fallada: amb Restart=on-failure torna a arrencar
+# systemctl kill -s KILL vigila-disc.service   # simula una fallada: amb Restart=on-failure torna a arrencar
 $ systemd-analyze security vigila-disc.service
 ```
+
+Sense `-s KILL`, `systemctl kill` envia `SIGTERM`: systemd ho considera un final net i, amb `Restart=on-failure`,
+**no** torna a arrencar el servei. Amb `systemctl stop` tampoc, perquè és una aturada demanada.
 
 Per modificar un servei de paquet sense tocar el fitxer original: `systemctl edit sshd` (crea un fitxer
 *drop-in* a `/etc/systemd/system/sshd.service.d/override.conf`).

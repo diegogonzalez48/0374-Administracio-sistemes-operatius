@@ -129,7 +129,7 @@ cache_credentials = True              # permet iniciar sessió sense connexió a
 use_fully_qualified_names = False     # "anna.puig" en lloc de "anna.puig@empresa.lab"
 fallback_homedir = /home/%d/%u        # /home/empresa.lab/anna.puig
 default_shell = /bin/bash
-ldap_id_mapping = True                # UID/GID calculats a partir del SID (mateix valor a tots els Linux)
+ldap_id_mapping = True                # UID/GID calculats a partir del SID (mateix valor als Linux amb SSSD)
 ```
 
 Després de canviar-lo: `systemctl restart sssd` i, si cal buidar la memòria cau, `sss_cache -E`.
@@ -255,7 +255,9 @@ alma01.empresa.lab:/srv/nfs/projectes  /mnt/projectes  nfs4  defaults,_netdev,no
 ```
 
 Amb `sec=sys` (per defecte), NFS es refia de l'UID que diu el client: per això els usuaris han de tenir el
-**mateix UID a tots els equips**, cosa que SSSD amb `ldap_id_mapping` garanteix per als usuaris del domini.
+**mateix UID a tots els equips**, cosa que SSSD amb `ldap_id_mapping` garanteix per als usuaris del domini, però **només entre equips amb SSSD**.
+Al nostre laboratori, `alma01` fa servir winbind, que calcula els UID d'una altra manera: el mateix usuari hi té un UID diferent
+que a `ubu01`. Solucions: el mateix mètode a tots els equips, l'atribut `uidNumber` a l'AD o NFS amb Kerberos.
 
 ### 4.3 SMB o NFS?
 
@@ -364,7 +366,8 @@ Samba i NFS comentada, taula de permisos i resultats del treball en grup.
 
 ??? question "Què aporta `ldap_id_mapping = True` a SSSD en un entorn amb NFS?"
     Calcula l'UID i el GID a partir del SID de l'AD amb el mateix algorisme a tots els equips, de manera que un
-    usuari té el mateix UID a tots els Linux i els permisos NFS són coherents.
+    usuari té el mateix UID a tots els Linux **que fan servir SSSD** i els permisos NFS són coherents. Un equip amb winbind
+    en calcularia un altre.
 
 ??? question "Com dones permís de lectura a un segon grup en un directori Linux sense canviar-ne el grup propietari?"
     Amb una ACL POSIX: `setfacl -m g:NomGrup:rx directori`, i `setfacl -d -m ...` perquè l'heretin els fitxers nous.

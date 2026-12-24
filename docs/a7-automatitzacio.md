@@ -140,7 +140,8 @@ Description=Còpia de seguretat diària
 
 [Timer]
 OnCalendar=Mon..Fri *-*-* 02:30:00
-Persistent=true              # si l'equip estava apagat a l'hora prevista, s'executa en arrencar
+# Si l'equip estava apagat a l'hora prevista, s'executa en arrencar
+Persistent=true
 RandomizedDelaySec=10min
 
 [Install]
@@ -148,6 +149,7 @@ WantedBy=timers.target
 ```
 
 ```bash
+# systemd-analyze verify /etc/systemd/system/copia.timer      # ha d'acabar sense avisos
 # systemctl daemon-reload
 # systemctl enable --now copia.timer
 $ systemctl list-timers                     # propera i última execució de tots els temporitzadors
@@ -280,9 +282,11 @@ de `/etc/logrotate.d/`, rota, comprimeix i esborra els registres perquè no ompl
 # /etc/logrotate.d/copia
 /var/log/copia/*.log {
     weekly
-    rotate 8              # conserva 8 rotacions
+    # conserva 8 rotacions
+    rotate 8
     compress
-    delaycompress         # la rotació més recent queda sense comprimir
+    # la rotació més recent queda sense comprimir
+    delaycompress
     missingok
     notifempty
     create 0640 backup adm
@@ -294,6 +298,10 @@ de `/etc/logrotate.d/`, rota, comprimeix i esborra els registres perquè no ompl
 # logrotate -d /etc/logrotate.d/copia     # simulació, sense canviar res
 # logrotate -f /etc/logrotate.d/copia     # força la rotació
 ```
+
+!!! warning "Els comentaris, en una línia pròpia"
+    Ni systemd ni `logrotate` admeten un comentari darrere d'un valor. systemd ignora l'opció
+    (`Failed to parse boolean value, ignoring`) i `logrotate` se salta tota la secció (`bad rotation count`).
 
 `journald` té la seva pròpia retenció: `SystemMaxUse=500M` a `/etc/systemd/journald.conf` i `journalctl --vacuum-time=4weeks`.
 
