@@ -60,7 +60,7 @@ El protocol de Windows, també disponible a Linux amb **Samba**.
 | SMB 2 | Més eficient |
 | **SMB 3** | Xifratge, diversos canals; **3.1.1** és l'actual |
 
-Port **445/TCP**. **Signar** impedeix modificar missatges i frena els atacs de retransmissió; **xifrar** també n'amaga el contingut.
+Port **445/TCP**. **Signar** impedeix modificar missatges i frena els atacs de retransmissió; **xifrar** també n'amaga el contingut. Windows 11 (des de la 24H2, excepte Home) i Windows Server 2025, quan fan de client, **exigeixen la signatura** per defecte: un servidor antic que no la suporti deixa de ser accessible, i la solució és actualitzar-lo.
 
 ```ini title="/etc/samba/smb.conf"
 [projectes]
@@ -246,6 +246,164 @@ A AlmaLinux, SELinux exigeix etiquetar les carpetes compartides (`samba_share_t`
 ### Documentar un recurs
 
 Nom, ruta, servidor, protocol, grups i permisos, propietari de les dades, còpies, quota i data de revisió.
+
+## Aprofundiment
+
+### Dos directoris, el mateix fitxer, resultats diferents
+
+La Berta i l'Hugo són del grup `projectes`; la Nadia, d'`auditoria`. Es preparen dues carpetes:
+
+```bash
+chmod 770  a                                     # sense res més
+chmod 2770 b                                     # amb setgid
+setfacl -m g:auditoria:rx -m d:g:auditoria:rx -m d:g:projectes:rwx b
+```
+
+La Berta crea un fitxer a cada una (sortida real):
+
+```text
+-rw-r--r--  1 berta berta     a/f
+-rw-rw----+ 1 berta projectes b/f
+```
+
+| Prova | Carpeta `a` | Carpeta `b` |
+| --- | --- | --- |
+| L'Hugo hi afegeix una línia | **Permís denegat** | Funciona |
+| La Nadia el llegeix | No hi pot ni entrar | Funciona |
+| La Nadia hi escriu | — | **Permís denegat**, correcte |
+
+A `a`, el fitxer neix amb el grup personal de la Berta: comparteixen carpeta, però no la feina. És la incidència «el meu company no pot editar el meu document».
+
+### La màscara de les ACL
+
+El `+` indica que hi ha ACL. Si algú fa `chmod 600 b/f`:
+
+```text
+$ getfacl b/f
+group:projectes:rwx     #effective:---
+group:auditoria:r-x     #effective:---
+mask::---
+```
+
+Els permisos hi són, però la **màscara** els anul·la: en un fitxer amb ACL, el dígit del grup de `chmod` canvia la màscara. Per això un «chmod per seguretat» deixa tothom fora. Es repara amb `setfacl -m m::rwx b/f`, i es diagnostica mirant **`effective`**, no el permís escrit.
+
+### Samba també hi diu la seva
+
+Es comparteix la carpeta `b` dues vegades, com a `lectura` (`read only = yes`) i com a `escriptura` (`valid users = @projectes`):
+
+| Usuari i recurs | Acció | Resultat |
+| --- | --- | --- |
+| Berta, `lectura` | Llegir | Correcte |
+| Berta, `lectura` | Escriure | `NT_STATUS_ACCESS_DENIED`, encara que al disc pot |
+| Berta, `escriptura` | Escriure | Correcte |
+| Nadia, `escriptura` | Entrar | `tree connect failed: NT_STATUS_ACCESS_DENIED` |
+| Nadia, `lectura` | Llegir | Correcte |
+
+El **moment** de l'error orienta: si falla en connectar (*tree connect*), és el **recurs**; si connecta i falla en obrir, són els **fitxers** o el mode només lectura.
+
+I una trampa. El fitxer que la Berta ha pujat per Samba surt així:
+
+```text
+-rwxr-----+ berta projectes n.txt        ← el grup no hi pot escriure
+```
+
+El valor per defecte de `create mask` (0744) ha retallat l'ACL. Amb `create mask = 0660` i `directory mask = 2770`:
+
+```text
+-rw-rw----+ berta projectes n2.txt       ← correcte
+```
+
+Conclusió: la configuració s'ha de provar **per cada protocol**. Que funcioni amb SSH no demostra que funcioni amb Samba.
+
+### Un guió vingut de Windows
+
+```text
+$ ./neteja.sh
+bash: ./neteja.sh: cannot execute: required file not found
+$ file neteja.sh
+Bourne-Again shell script, ASCII text executable, with CRLF line terminators
+$ sed -i 's/\r$//' neteja.sh && ./neteja.sh
+hola
+```
+
+El missatge desconcerta perquè el fitxer **hi és**. El que no troba és l'intèrpret, que ara es diu `/bin/bash` seguit d'un retorn de carro invisible. En un repositori compartit s'evita amb `.gitattributes` (`*.sh text eol=lf`).
+
+### La identitat, amb números
+
+El mapatge algorísmic d'SSSD calcula l'UID a partir del SID: agafa un **interval** que depèn del domini i hi suma el RID.
+
+| | Algorísmic | Atributs POSIX |
+| --- | --- | --- |
+| Feina prèvia | Cap | Donar `uidNumber` i `gidNumber` a cada compte |
+| Mateix UID a tots els Linux amb SSSD | Sí | Sí |
+| Mateix UID que en una cabina o en un sistema amb `winbind` | **No necessàriament** | Sí |
+| Convé si | Tot és SSSD | Hi ha NFS amb sistemes diversos |
+
+S'ha de triar **abans** de crear fitxers. Canviar-ho després deixa milers de fitxers amb un propietari que ja no existeix.
+
+```bash
+for s in srv01 srv02; do ssh "$s" id berta; done      # han de donar el mateix
+```
+
+### Migrar un servidor de fitxers sense ensurts
+
+1. **Inventari**: recursos, mides, grups, permisos i qui n'és responsable.
+2. **Espai de noms** (DFS o un àlies DNS amb el seu SPN), perquè la ruta no canviï.
+3. **Primera còpia** amb el servei en marxa: `robocopy /MIR /COPYALL` o `rsync -aHAX`.
+4. **Còpies de diferència** fins al dia del canvi.
+5. **Tall**: recurs antic en només lectura, última diferència, canvi del nom.
+6. **Proves** amb un usuari de cada grup, també la negativa.
+7. Servidor antic apagat però **disponible** unes setmanes.
+
+`robocopy /MIR` i `rsync --delete` **esborren** a la destinació el que no és a l'origen: es proven abans amb `/L` i `--dry-run`.
+
+### Diagnosi per capes
+
+| Capa | Prova | Error típic |
+| --- | --- | --- |
+| Nom | `getent hosts srv01` | Resol l'adreça antiga |
+| Port | `nc -zv srv01 445` | Tallafoc |
+| Hora | `chronyc tracking` | `Clock skew too great` |
+| Autenticació | `kinit`, `klist` | Tiquet caducat |
+| Recurs | `smbclient //srv01/dades` | `tree connect failed` |
+| Fitxer | `getfacl`, `namei -l /ruta` | Un directori **del camí** sense `x` |
+| SELinux | `ausearch -m avc -ts recent` | Etiqueta incorrecta |
+
+## Exercicis resolts
+
+??? example "1. Permís efectiu"
+    Recurs: Usuaris → Canviar. NTFS: Vendes → Lectura; Caps → Modificar; Externs → **Denegar** escriptura. La Marta és d'Usuaris, Vendes, Caps i Externs. Què pot fer per xarxa?
+
+    NTFS suma els permisos: lectura i modificar. Però una **denegació** explícita guanya: no pot escriure. Resultat: llegir. Es veu a la pestanya *Accés efectiu*. Moralitat: les denegacions compliquen; val més no donar el permís.
+
+??? example "2. Triar protocol"
+    a) Un hipervisor desa màquines virtuals en una cabina. b) 60 PC amb Windows i 10 amb Linux comparteixen documents. c) Una base de dades necessita un disc. d) Un proveïdor extern deixa fitxers cada nit.
+
+    a) **NFSv4** o iSCSI en una xarxa dedicada. b) **SMB** per a tots. c) **iSCSI**: necessita blocs, no fitxers, i un sol servidor. d) **SFTP** amb clau i gàbia: ni SMB ni NFS no s'exposen a Internet.
+
+??? example "3. Dissenyar la carpeta d'un departament"
+    `/srv/qualitat`: el grup `qualitat` hi treballa, `direccio` hi llegeix i ningú més no hi entra. Escriu les ordres i la configuració de Samba.
+
+    ```bash
+    install -d -g qualitat -m 2770 /srv/qualitat
+    setfacl -m g:direccio:rx -m d:g:direccio:rx -m d:g:qualitat:rwx /srv/qualitat
+    ```
+
+    ```ini
+    [qualitat]
+        path = /srv/qualitat
+        valid users = @qualitat @direccio
+        read only = no
+        create mask = 0660
+        directory mask = 2770
+    ```
+
+    Direcció pot connectar i el sistema de fitxers li impedeix escriure. Proves: crear amb un usuari de qualitat, editar amb un altre, llegir amb direcció, intentar escriure amb direcció i intentar entrar amb algú de fora.
+
+??? example "4. Funciona per IP i no per nom"
+    `\\10.10.10.21\dades` va bé i `\\fitxers\dades` demana contrasenya. `fitxers` és un àlies DNS de `srv02`. Per què?
+
+    Per IP es fa servir NTLM. Amb el nom, el client demana un tiquet per a `cifs/fitxers`, que no està registrat. Cal afegir el nom alternatiu a l'equip (`netdom computername srv02 /add:fitxers.empresa.lab`), que crea l'SPN. «Fer servir la IP» no és una solució: és tornar a NTLM, que desapareixerà.
 
 ## Preguntes de repàs
 

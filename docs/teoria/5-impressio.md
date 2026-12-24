@@ -27,7 +27,7 @@ Un **servidor d'impressió** rep els treballs, els posa en cua i els envia a les
 
 ### Imprimir sense controladors
 
-**IPP Everywhere** i **AirPrint** permeten que el client pregunti a la impressora què sap fer i li enviï un format estàndard (PDF o imatge). Els controladors del fabricant estan en retirada: Windows i CUPS els abandonen de manera progressiva.
+**IPP Everywhere** i **AirPrint** permeten que el client pregunti a la impressora què sap fer i li enviï un format estàndard (PDF o imatge). Els controladors del fabricant estan en retirada. A Windows 11 i Windows Server 2025, des del gener de 2026 no se'n publiquen de nous a Windows Update (només excepcions aprovades cas per cas); des del juliol de 2026 es prefereix el controlador IPP integrat, i des del juliol de 2027 només hi haurà correccions de seguretat. Les impressores que ja funcionen **no deixen de funcionar**. CUPS també ha anunciat que retirarà els controladors clàssics.
 
 ### Llenguatges
 
@@ -86,14 +86,18 @@ CUPS porta la seva administració web. Per defecte només escolta al mateix equi
 ```text title="/etc/cups/cupsd.conf (fragment)"
 Listen 0.0.0.0:631
 <Location />
-  Require ip 10.10.20.0/24
+  Order allow,deny
+  Allow 10.10.20.0/24
 </Location>
 <Location /admin>
   AuthType Default
   Require user @SYSTEM
-  Require ip 10.10.10.0/24
+  Order allow,deny
+  Allow 10.10.10.0/24
 </Location>
 ```
+
+La sintaxi s'assembla a la d'Apache, però **no és la mateixa**: CUPS no admet `Require ip`, i amb una directiva desconeguda no arrenca. `cupsd -t` comprova el fitxer abans de reiniciar.
 
 A Windows, el rol d'impressió per Internet publica les impressores amb HTTP o HTTPS.
 
@@ -190,6 +194,131 @@ Doble cara i blanc i negre per defecte, quotes o informes d'ús, i esborrat auto
 ### Documentar
 
 Nom, ubicació, model, número de sèrie, adreça, port i protocol, controlador, impressores lògiques, permisos, consumibles i contacte de manteniment.
+
+## Aprofundiment
+
+### Què passa quan es prem «Imprimir»
+
+1. L'aplicació genera el document (normalment PDF).
+2. El client l'envia a la **cua**, amb les opcions: còpies, cares, color, safata.
+3. El servidor comprova si l'usuari té permís i assigna un **número de treball**.
+4. Els **filtres** el converteixen al llenguatge que la impressora ha dit que entén.
+5. El **connector** (*backend*) l'envia pel port: `ipp`, `ipps`, `socket` (9100), `usb`…
+6. La impressora respon amb l'estat; el servidor marca el treball com a acabat i en desa el registre.
+
+Cada incidència es localitza preguntant **fins a quin pas** ha arribat el treball: si no té número, és un problema del client o de permisos; si en té i és a la cua, del servidor o del port; si consta com a acabat i no ha sortit, de la impressora.
+
+### Aturada no és el mateix que tancada
+
+Laboratori amb CUPS. S'atura `planta1` per canviar el tòner i es tanca `planta2`, que es retira:
+
+```text
+$ cupsdisable -r "Canvi de toner" planta1
+$ lp -d planta1 -n 2 -o sides=two-sided-long-edge doc.txt
+request id is planta1-11 (1 file(s))              ← accepta el treball
+$ lpstat -p planta1
+printer planta1 disabled since Thu Dec 24 12:23:19 2026 -
+        Canvi de toner
+$ lpstat -o
+planta1-11    root    1024   Thu Dec 24 12:23:19 2026   ← espera a la cua
+
+$ cupsreject -r "Retirada" planta2
+$ lp -d planta2 doc.txt
+lp: Destination "planta2" is not accepting jobs.
+```
+
+| Situació | Ordre | L'usuari… |
+| --- | --- | --- |
+| Avaria curta | `cupsdisable` | Envia, i surt quan es repara |
+| Retirada o migració | `cupsreject` | Rep un error i en tria una altra |
+| Manteniment llarg | Totes dues, amb motiu | Sap què passa |
+
+El text de `-r` arriba a l'usuari: «Canvi de tòner, 10 minuts» evita trucades.
+
+### Què fer si la impressora no respon
+
+La **política d'errors** decideix què passa amb la cua:
+
+| Valor | Efecte | Convé a |
+| --- | --- | --- |
+| `stop-printer` | S'atura fins que algú la reactiva | Impressores crítiques vigilades |
+| `retry-job` | Ho torna a provar més tard | Xarxes inestables |
+| `retry-current-job` | Insisteix amb el mateix | Ordre estricte |
+| `abort-job` | Descarta el treball i continua | Aules: un treball dolent no bloqueja els altres |
+
+```bash
+lpadmin -p planta1 -o printer-error-policy=abort-job
+```
+
+La causa típica de «la impressora s'atura sola cada matí» és `stop-printer` amb una impressora en repòs que triga a respondre.
+
+### Moure treballs i classes
+
+```bash
+lpmove planta1-11 planta2        # un treball
+lpmove planta1 planta2           # tots els de la cua
+lpadmin -p planta1 -c sala       # afegir a la classe «sala»
+lpadmin -p planta2 -c sala
+```
+
+Quan `planta1` s'espatlla, imprimint a la classe `sala` ningú nota res. A Windows, l'equivalent de moure és canviar el **port** de la impressora lògica cap a una altra del **mateix model**.
+
+### Calcular el cost
+
+Una oficina imprimeix 9 000 pàgines al mes, un 25 % en color. Cost per pàgina: 0,008 € en negre i 0,06 € en color.
+
+| | Pàgines | Cost |
+| --- | --- | --- |
+| Negre | 6 750 | 54 € |
+| Color | 2 250 | 135 € |
+| **Total** | 9 000 | **189 €/mes** |
+
+El color és una quarta part de les pàgines i el **71 %** del cost. Posant el negre per defecte i passant el color al 10 %: 8 100 × 0,008 + 900 × 0,06 = 64,80 + 54 = **118,80 €/mes**, un estalvi de 842 € l'any sense comprar res. La doble cara estalvia paper, no tòner.
+
+### La impressora com a porta d'entrada
+
+| Què hi ha | Què pot passar | Mesura |
+| --- | --- | --- |
+| Compte de domini per desar escaneigs | Qui entra al panell web pot **redirigir** la prova de connexió i capturar la contrasenya | Compte exclusiu, només amb escriptura a una carpeta; contrasenya d'administració |
+| Llibreta d'adreces | Pesca dirigida | Accés limitat |
+| Port 9100 obert a tothom | Imprimir sense registre, llegir la configuració | Només el servidor d'impressió hi arriba |
+| SNMP amb comunitat `public` | Es coneix model, versió i xarxa | SNMPv3 o desactivat |
+| Microprogramari de fa anys | Vulnerabilitats conegudes | Actualització anual com a mínim |
+
+Regla de tallafoc: a la VLAN d'impressores **només hi entra el servidor** (631 o 9100) i l'administració (443). Les impressores no inicien connexions, excepte cap al servidor de correu o de fitxers per escanejar.
+
+### Desplegar a Windows
+
+| Mètode | Quan |
+| --- | --- |
+| GPO, impressores desplegades | Una impressora per a tota una unitat |
+| **Preferències** de GPO amb destinataris | Segons el grup, la subxarxa o l'equip: l'aula 3 rep la de l'aula 3 |
+| Directori: cerca per ubicació | Persones que es mouen |
+| Universal Print | Sense servidor propi, amb Entra ID |
+
+Des de les correccions de *PrintNightmare*, instal·lar controladors demana drets d'administrador. La solució no és rebaixar-ho: és fer servir el controlador IPP integrat o desplegar-los abans.
+
+## Exercicis resolts
+
+??? example "1. Dissenyar les impressores lògiques"
+    Una multifunció en color per a 40 persones. Direcció ha de poder imprimir en color; la resta, en negre a doble cara; recepció ha de passar al davant.
+
+    `P1-BN` (negre i doble cara per defecte, tothom), `P1-Color` (grup Direcció) i `P1-Recepcio` (prioritat 90, grup Recepció). Totes al mateix port. Els valors per defecte es poden canviar des de l'aplicació: per **impedir** el color cal bloquejar-lo a la configuració de la cua o a la mateixa impressora.
+
+??? example "2. Diagnosticar"
+    Els usuaris envien treballs, tots tenen número i `lpstat -p` diu `disabled … Unable to connect`. El `ping` a la impressora funciona. Què comproves?
+
+    El servidor no arriba al **port**: `nc -zv 10.10.40.15 631`. Pot ser que IPP estigui desactivat a la impressora, que hagi canviat el tallafoc o que l'URI sigui incorrecte (`lpstat -v`). Després de corregir-ho, `cupsenable`: no es reactiva sola si la política és `stop-printer`.
+
+??? example "3. La cua de Windows encallada"
+    Un treball de 900 MB surt com a «S'està suprimint» i no marxa. Hi ha trenta treballs més al darrere. Què fas?
+
+    Primer, provar de reiniciar només la cua d'impressió (`Restart-Service spooler`), que de vegades l'allibera i **conserva** els altres. Si no, aturar el servei i esborrar **els dos fitxers** d'aquell treball (`.SPL` i `.SHD`, es reconeixen per la mida i l'hora) en lloc de tota la carpeta. Es prevé amb PDF en lloc d'imatges enormes i amb un disc separat per a la cua.
+
+??? example "4. Documents confidencials"
+    Recursos Humans imprimeix nòmines en una multifunció del passadís. Tres mesures.
+
+    1. **Impressió retinguda** amb PIN o targeta: el paper surt quan la persona hi és. 2. **IPPS** entre client, servidor i impressora. 3. Disc de la impressora xifrat, amb esborrat automàtic, i esborrat certificat en retornar-la si és de rènting. Les nòmines són dades personals: una safata oblidada pot ser una bretxa.
 
 ## Preguntes de repàs
 

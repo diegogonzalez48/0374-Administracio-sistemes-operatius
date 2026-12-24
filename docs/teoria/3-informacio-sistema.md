@@ -240,6 +240,162 @@ Una fitxa de servidor feta amb un guió és millor que una de feta a mà: sempre
 | Usuaris amb privilegis | Revisar |
 | Còpies | Saber què es pot recuperar |
 
+## Aprofundiment
+
+### El disc ple que no quadra
+
+Un registre de 50 MB s'esborra mentre un procés encara el té obert (sortides reals):
+
+```text
+$ rm gran.log
+$ du -sh .
+52K                                  ← du no el veu
+$ lsof +L1
+COMMAND  PID USER  FD  TYPE  SIZE/OFF NLINK NAME
+tail    2288 root  3r  REG   52428800     0 /srv/prova/gran.log (deleted)
+```
+
+`NLINK 0` vol dir que ja no té cap nom, però l'inode continua viu. Es pot buidar **sense aturar** el procés:
+
+```text
+$ : > /proc/2288/fd/3
+$ lsof +L1
+tail    2288 root  3r  REG          0     0 /srv/prova/gran.log (deleted)
+```
+
+La causa de fons sol ser una rotació de registres mal feta: el servei ha de **reobrir** el fitxer (senyal o `postrotate`), o bé cal `copytruncate`. I la manera correcta d'alliberar espai d'un registre en ús és `truncate -s 0 fitxer`, no `rm`.
+
+| `df` i `du` no coincideixen | Causa |
+| --- | --- |
+| `df` més alt | Fitxer esborrat i obert; o dades amagades **sota** un punt de muntatge |
+| `du` més alt | Enllaços durs comptats en execucions diferents, o fitxers amb forats mirats amb `--apparent-size` |
+| «No queda espai» amb gigues lliures | **Inodes** esgotats: `df -i` |
+
+Els inodes es fixen en crear un ext4. Un sistema de prova amb 32 inodes en tenia només **21 de lliures** acabat de formatar, i 1 268 blocs lliures: amb 21 fitxers buits ja estaria «ple». Passa amb sessions de PHP, cues de correu i memòries cau de fitxers petits. XFS els crea sobre la marxa.
+
+### Noms, inodes i enllaços
+
+```text
+$ echo hola > a;  ln a b;  ln -s a c
+a  inode=1017264  enllaços=2  mida=5
+b  inode=1017264  enllaços=2  mida=5     ← el mateix fitxer amb un altre nom
+c  inode=1017261  enllaços=1  mida=1     ← un fitxer que conté el text «a»
+$ rm a
+$ cat b
+hola
+$ cat c
+cat: c: No such file or directory
+```
+
+| | Enllaç dur | Enllaç simbòlic |
+| --- | --- | --- |
+| Apunta a | L'inode | Un **nom** |
+| Si s'esborra l'original | Continua funcionant | Queda trencat |
+| Entre discos | No | Sí |
+| A directoris | No | Sí |
+
+Per això `rm` és, tècnicament, *unlink*: treu un nom. Les dades s'alliberen quan no queden **ni noms ni processos** que el tinguin obert. Les còpies incrementals amb `rsync --link-dest` ho aprofiten: cada dia sembla una còpia completa i només ocupa el que ha canviat.
+
+### Mida aparent i mida real
+
+```text
+$ truncate -s 1G buit
+$ ls -lh buit   → 1.0G
+$ du -h buit    → 0
+```
+
+Un fitxer **amb forats** (*sparse*) reserva la mida sense ocupar-la. Els discos de màquines virtuals en són l'exemple típic. El perill és **sobreassignar**: deu discos virtuals de 100 GB en un volum de 500 GB van bé fins que s'omplen. I una còpia sense tenir-ho en compte (`cp --sparse=never`) els infla.
+
+### Els secrets que es veuen
+
+Una ordre amb la contrasenya com a argument, vista per un usuari sense cap privilegi:
+
+```text
+$ whoami
+nobody
+$ ps -eo user,args
+root     client --password=Secret123
+```
+
+Alternatives, de millor a pitjor: autenticació sense secret (Kerberos, certificats), credencials de systemd (`LoadCredential=`), un fitxer amb permisos `600`, l'entrada estàndard. Les **variables d'entorn** són una mica millors que els arguments, però les veuen el mateix usuari i `root`, i les hereten els processos fills. Muntar `/proc` amb `hidepid=2` limita què veu cada usuari.
+
+### Llegir la memòria
+
+```text
+               total    used    free   shared  buff/cache  available
+Mem:           7.8Gi   622Mi   7.1Gi     16Mi       330Mi      7.2Gi
+```
+
+| Columna | Lectura |
+| --- | --- |
+| `free` | No feta servir per a **res**. Que sigui baixa és normal en un servidor que fa dies que va |
+| `buff/cache` | Còpia de fitxers en memòria: es recupera quan cal |
+| **`available`** | Estimació del que es pot donar a un programa nou **sense** intercanvi |
+
+L'alarma no es posa sobre `free`, sinó sobre `available` (per exemple, menys del 10 %) i sobre l'activitat d'intercanvi.
+
+### Consultes eficients als registres
+
+| Vull saber | Linux | Windows |
+| --- | --- | --- |
+| Errors des de l'arrencada | `journalctl -b -p err` | `Level=1,2` amb `StartTime` |
+| L'arrencada **anterior** | `journalctl -b -1 -e` | Esdeveniment 6008 (apagada inesperada) |
+| Qui ha entrat | `last`, `journalctl _COMM=sshd` | 4624 i 4625 |
+| Seguir en directe | `journalctl -fu nginx` | `Get-WinEvent` en un bucle |
+| Exportar per analitzar | `journalctl -o json` | `Export-Csv` |
+
+`journalctl -b -1` és la primera ordre després d'un reinici inexplicat: les últimes línies diuen si va ser una apagada ordenada o un tall. Cal que el diari sigui **persistent** (que existeixi `/var/log/journal`).
+
+### Comparar amb la línia de base
+
+Una fitxa només és útil si es compara. Exemple amb els ports:
+
+```bash
+ss -H -tuln | awk '{print $1, $5}' | sort > ports-$(date +%F).txt
+diff ports-2026-12-01.txt ports-2026-12-24.txt
+```
+
+```text
+> tcp 0.0.0.0:8081
+```
+
+Un port nou té tres explicacions: un canvi documentat, un canvi **sense** documentar o una intrusió. Les tres mereixen una resposta.
+
+## Exercicis resolts
+
+??? example "1. On és cada cosa?"
+    Digues el directori on buscaries: a) la configuració de `nginx`; b) els seus registres; c) un guió fet per l'equip de sistemes; d) les dades d'un web; e) el PID d'un servei en marxa.
+
+    a) `/etc/nginx`. b) `/var/log/nginx`. c) `/usr/local/bin` o `/usr/local/sbin`. d) `/srv` o `/var/www`, segons el criteri del centre. e) `/run`. A l'opció c, mai a `/usr/bin`: és territori del gestor de paquets.
+
+??? example "2. Trobar què omple el disc"
+    `/var` és al 97 %. Escriu les ordres.
+
+    ```bash
+    df -h /var; df -i /var
+    sudo du -xh --max-depth=2 /var | sort -h | tail
+    sudo find /var -xdev -type f -size +200M -printf '%s %TY-%Tm-%Td %p\n' | sort -n
+    sudo lsof +L1
+    ```
+
+    `-x` i `-xdev` eviten sortir a altres discos. Si és el diari: `journalctl --disk-usage` i `--vacuum-size=500M`. Després es corregeix la **causa**: rotació, límit o més espai.
+
+??? example "3. Un paràmetre que torna enrere"
+    `/etc/sysctl.d/90-lab.conf` conté `net.ipv4.ip_forward = 1`, però després d'arrencar val 0. Què pot passar?
+
+    Un altre fitxer amb un nom **posterior** (`99-…`) el torna a posar a 0: s'apliquen per ordre alfabètic i guanya l'últim. `sysctl --system` els mostra tots en ordre. També pot ser que un servei (tallafoc, contenidors) el canviï després.
+
+??? example "4. PowerShell: la consulta lenta"
+    `Get-WinEvent -LogName Security | Where-Object Id -eq 4625` triga dotze minuts. Millora-la i mostra les deu adreces amb més errors.
+
+    ```powershell
+    Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=(Get-Date).AddDays(-1)} |
+      ForEach-Object { $_.Properties[19].Value } |
+      Group-Object | Sort-Object Count -Descending | Select-Object -First 10 Count, Name
+    ```
+
+    Es filtra a l'origen i s'acota el temps. La posició 19 és l'adreça d'origen a l'esdeveniment 4625: comprova-ho amb `$_.ToXml()` abans de confiar-hi.
+
 ## Preguntes de repàs
 
 ??? question "Quin directori copiaries per guardar la configuració d'un servidor Linux?"

@@ -152,7 +152,7 @@ Evita que la contrasenya viatgi. Funciona amb **tiquets**:
 - El servidor comprova el tiquet **sense preguntar** al controlador.
 - La diferència d'hora màxima és de **5 minuts** per defecte: l'hora sincronitzada és imprescindible.
 
-**NTLM** és el mètode antic. Es manté per compatibilitat i Microsoft l'està retirant.
+**NTLM** és el mètode antic. Microsoft el té en desús i ha anunciat que vindrà **desactivat per defecte** a la propera versió principal de Windows Server. NTLMv1 ja no existeix a Windows Server 2025.
 
 ### Replicació i rols
 
@@ -184,7 +184,7 @@ El **bosc** és la frontera de seguretat. Un administrador d'un domini del bosc 
 
 | Decisió | Recomanació |
 | --- | --- |
-| **Nom del domini** | Subdomini d'un nom propi (`ad.empresa.cat`); canviar-lo després és molt car |
+| **Nom del domini** | Subdomini d'un nom propi (`ad.example.com`); canviar-lo després és molt car |
 | Nombre de dominis | Un, si no hi ha un motiu fort |
 | Unitats organitzatives | Segons **com s'administra**, no segons l'organigrama |
 | Controladors | Dos o més |
@@ -311,6 +311,136 @@ Una aplicació consulta el directori amb un **compte propi de només lectura**, 
 ### Documentar-lo
 
 Nom i nivell funcional, esquema d'unitats, grups i criteri de noms, directives i on s'apliquen, controladors i rols, comptes de servei, còpies i data de l'última restauració provada.
+
+## Aprofundiment
+
+Les sortides d'aquest apartat són d'un domini de prova real fet amb **Samba AD**, que parla els mateixos protocols que Active Directory.
+
+### Què passa quan la Berta engega l'ordinador
+
+1. L'equip pregunta al **DNS** on són els controladors:
+
+    ```text
+    $ dig +short SRV _ldap._tcp.dc._msdcs.empresa.lab
+    0 100 389 dc01.empresa.lab.
+    $ dig +short SRV _kerberos._udp.empresa.lab
+    0 100 88 dc01.empresa.lab.
+    ```
+
+    Els quatre valors són prioritat, pes, port i servidor.
+
+2. L'**equip** s'autentica amb el seu propi compte i descarrega les directives d'equip.
+3. La Berta escriu la contrasenya: el client demana el **TGT** al KDC.
+4. S'apliquen les directives d'usuari i es munten les unitats. Cada servidor que toca demana un **tiquet de servei**.
+
+Els tiquets es poden veure després d'obrir una carpeta compartida:
+
+```text
+$ klist
+Default principal: berta@EMPRESA.LAB
+Valid starting     Expires            Service principal
+12/24/26 12:22:07  12/24/26 22:22:07  krbtgt/EMPRESA.LAB@EMPRESA.LAB
+12/24/26 12:22:07  12/24/26 22:22:07  cifs/dc01.empresa.lab@EMPRESA.LAB
+```
+
+El primer és el TGT, vàlid deu hores. El segon és per al servei `cifs` (fitxers) d'**aquell nom** de servidor. Això explica per què per adreça IP falla:
+
+```text
+$ smbclient -L //10.10.10.10 --use-kerberos=required
+Kerberos auth with 'berta@EMPRESA.LAB' to access '10.10.10.10' not possible
+session setup failed: NT_STATUS_ACCESS_DENIED
+```
+
+No hi ha cap servei registrat amb el nom `10.10.10.10`. Windows, en aquest cas, prova NTLM sense dir res. És un motiu habitual de fer servir NTLM **sense saber-ho**.
+
+### Els missatges de Kerberos
+
+| Missatge | Causa |
+| --- | --- |
+| `Password incorrect while getting initial credentials` | Contrasenya equivocada |
+| `Client 'ningu@…' not found in Kerberos database` | L'usuari no existeix |
+| `Clock skew too great` | Més de 5 minuts de diferència d'hora |
+| `Server not found in Kerberos database` | Falta el nom de servei (SPN) o s'ha escrit un àlies |
+| `Cannot find KDC for realm` | DNS |
+
+Alguns clients corregeixen el desfasament d'hora pel seu compte, i per això el mateix error pot sortir en una aplicació i no en una altra. L'hora sincronitzada no és opcional.
+
+### Cercar bé: grups dins de grups
+
+La Berta és membre de `G_Vendes`, i `G_Vendes`, de `DL_Ofertes_Escriure`. Qui té accés a les ofertes?
+
+| Filtre | Resultat |
+| --- | --- |
+| `(memberOf=CN=DL_Ofertes_Escriure,OU=Grups,DC=empresa,DC=lab)` | `G_Vendes` |
+| `(&(objectClass=user)(memberOf:1.2.840.113556.1.4.1941:=CN=DL_Ofertes_Escriure,OU=Grups,DC=empresa,DC=lab))` | **`Berta Coll`** |
+
+`memberOf` només mostra el nivell directe. La regla `1.2.840.113556.1.4.1941` segueix **tota la cadena**. En una revisió d'accessos, la primera cerca sola amagaria la Berta. En PowerShell, l'equivalent és `Get-ADGroupMember -Recursive`.
+
+El servidor també protegeix les credencials. Un *bind* simple sense TLS és rebutjat:
+
+```text
+$ ldapsearch -x -H ldap://dc01.empresa.lab -D berta@empresa.lab -W …
+ldap_bind: Strong(er) authentication required (8)
+    additional info: BindSimple: Transport encryption required.
+```
+
+Afegint-hi `-ZZ` (StartTLS obligatori) funciona. La solució **no** és desactivar l'exigència al servidor, encara que sigui el que recomanen molts fòrums.
+
+### Esborrar i tornar a crear no és el mateix
+
+```text
+hugo (original)   S-1-5-21-2538224752-1069111078-3819359494-1104
+hugo (recreat)    S-1-5-21-2538224752-1069111078-3819359494-1108
+```
+
+La part llarga identifica el **domini**; l'últim número, el **RID**, l'objecte. Mateix nom, RID diferent: per als permisos és **una altra persona**. Per això les baixes es desactiven i s'esperen unes setmanes, i per això cal tenir la paperera de reciclatge activa **abans** de necessitar-la.
+
+### Dissenyar les unitats organitzatives
+
+Un institut amb professorat, alumnat, administració i 200 equips. Dues propostes:
+
+| Segons l'organigrama | Segons l'administració |
+| --- | --- |
+| Departament d'Informàtica, de Llengua, de Ciències… | `Usuaris/Professorat`, `Usuaris/Alumnat` |
+| Cada un amb els seus usuaris i equips | `Equips/Aules/Aula1`, `Equips/Despatxos` |
+| 14 unitats amb la mateixa configuració | 6 unitats, cadascuna amb un **motiu** |
+
+La pregunta per a cada unitat és: **hi aplicaré una directiva diferent o hi delegaré algú diferent?** Si la resposta és no, sobra. El departament es posa com a atribut i com a grup.
+
+Ordre d'aplicació de les directives: **local → lloc → domini → unitat** (de fora cap a dins). En cas de conflicte guanya l'última, tret que una de superior estigui marcada com a **exigida**. `gpresult /r` diu quines s'han aplicat i quines no, i per què.
+
+### Còpia i recuperació
+
+| Què s'ha perdut | Com es recupera |
+| --- | --- |
+| Un usuari | Paperera de reciclatge |
+| Un controlador, si n'hi ha més | **No es restaura**: se'n fa un de nou i es replica |
+| Tots els controladors | Còpia de l'estat del sistema, mode de restauració (DSRM) i procediment de recuperació del bosc |
+| Contrasenya de DSRM | S'ha de desar i provar **abans** |
+
+Una còpia de l'estat del sistema té caducitat: no pot ser més antiga que la vida dels objectes esborrats (180 dies per defecte als boscos actuals).
+
+## Exercicis resolts
+
+??? example "1. Escriure filtres"
+    a) Comptes desactivats. b) Usuaris de Vendes o Compres amb correu. c) Usuaris el cognom dels quals comença per «Pu».
+
+    a) `(&(objectClass=user)(userAccountControl:1.2.840.113556.1.4.803:=2))`: comprova el bit 2 de l'atribut. b) `(&(objectClass=user)(|(department=Vendes)(department=Compres))(mail=*))`. c) `(&(objectClass=user)(sn=Pu*))`. Es llegeixen de fora cap a dins: primer l'operador, després les condicions.
+
+??? example "2. Aplicar AGDLP"
+    La carpeta `Projectes` l'ha de llegir tothom d'Enginyeria i l'han de modificar només els caps de projecte. Quins grups crees?
+
+    `G_Enginyeria` i `G_CapsProjecte` (globals, amb persones). `DL_Projectes_Llegir` i `DL_Projectes_Modificar` (locals de domini, amb permís a la carpeta). `G_Enginyeria` va dins del primer i `G_CapsProjecte`, dins del segon. Quan entra algú, només es toca un grup global, i la carpeta no es modifica mai més.
+
+??? example "3. Diagnosi d'una unió fallida"
+    `realm join` diu que no troba el domini. El `ping` a 10.10.10.10 funciona. Ordena les comprovacions.
+
+    1. `resolvectl status`: el servidor DNS és el controlador? 2. `dig SRV _ldap._tcp.dc._msdcs.empresa.lab`. 3. Hora: `timedatectl`. 4. Ports 88, 389 i 445. 5. Compte amb permís per unir equips. La causa és gairebé sempre la primera: l'equip fa servir el DNS de l'encaminador.
+
+??? example "4. Un domini o tres?"
+    Una empresa amb tres seus (80, 40 i 15 persones) i un sol equip d'informàtica demana tres dominis «per ordre».
+
+    Un sol domini, amb **llocs** (*sites*) per a cada seu i unitats per delegar. Tres dominis demanen sis controladors i confiances per mantenir. A la seu petita, segons la línia i la seguretat física, un RODC o cap controlador.
 
 ## Preguntes de repàs
 

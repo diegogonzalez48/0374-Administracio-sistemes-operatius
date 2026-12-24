@@ -218,6 +218,153 @@ Problemes típics: codificació de caràcters, finals de línia (CRLF i LF) i co
 
 Qui, quan, des d'on i què. Els registres d'accés (`journalctl -u ssh`, esdeveniments 4624 i 4625 de Windows) s'envien a un altre servidor. Es documenten els serveis remots actius, qui hi pot entrar i com es recupera l'accés si falla.
 
+## Aprofundiment
+
+### Una connexió SSH per dins
+
+`ssh -v` mostra cada pas (sortida real, resumida):
+
+```text
+kex: algorithm: sntrup761x25519-sha512@openssh.com      ← 1. acord de claus
+kex: host key algorithm: ssh-ed25519                    ← 2. qui és el servidor
+kex: cipher: chacha20-poly1305@openssh.com              ← 3. com es xifra
+Authentications that can continue: publickey            ← 4. què accepta
+Authenticated to srv01 using "publickey".               ← 5. qui ets
+```
+
+L'acord `sntrup761x25519` és **híbrid**: combina una corba clàssica amb un algorisme que resisteix ordinadors quàntics. Les versions més noves fan servir `mlkem768x25519`. La línia 4 és la millor prova del bastionatge: si hi surt `password`, la configuració no s'ha aplicat.
+
+El servidor en guarda la seva part:
+
+```text
+Accepted publickey for berta from 10.10.20.31 port 44978 ssh2: ED25519 SHA256:+AwAfzXU…
+```
+
+L'**empremta** de la clau identifica quina de les claus de la Berta ha entrat. Si se'n perd una, es pot saber si algú l'ha feta servir.
+
+### Quan canvia la clau de l'equip
+
+```text
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+The fingerprint for the ED25519 key sent by the remote host is SHA256:fMVuQITi…
+Offending ED25519 key in /home/berta/.ssh/known_hosts:1
+Host key verification failed.
+```
+
+1. **No** esborrar la línia per rutina.
+2. Preguntar: s'ha reinstal·lat o canviat d'adreça aquest servidor?
+3. Obtenir l'empremta **per un altre camí**, a la consola: `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+4. Si coincideix: `ssh-keygen -R srv01` i tornar a connectar.
+
+Quan aquest avís surt cada setmana, la gent aprèn a ignorar-lo. La solució és desar les claus en reinstal·lar, o fer servir **certificats d'equip**: el client confia en una CA i no en cada clau.
+
+### Comprovar abans de recarregar
+
+Una sola lletra oblidada a `sshd_config`:
+
+```text
+$ sshd -t
+line 1: Bad configuration option: PermitRootLogn
+terminating, 1 bad configuration options
+```
+
+Reiniciar amb aquest error deixaria el servidor **sense SSH**. I `sshd -T | grep -i passwordauth` mostra el valor **efectiu**, que pot no ser el del fitxer que has editat: a `sshd_config` guanya la **primera** aparició, i els fitxers de `sshd_config.d/` es llegeixen abans.
+
+### Una clau per a una sola feina
+
+Al servidor, davant de la clau pública de l'eina de monitoratge:
+
+```text title="~/.ssh/authorized_keys"
+restrict,command="df -h /" ssh-ed25519 AAAA… monitor
+```
+
+| Què intenta el client | Què passa |
+| --- | --- |
+| `ssh srv01 'cat /etc/passwd'` | S'executa `df -h /`, demani el que demani |
+| Obrir un túnel amb `-L` | `open failed: administratively prohibited` |
+
+Si roben la clau, només poden saber l'espai del disc. És el mínim privilegi aplicat a una clau.
+
+### Túnels: què s'obre i cap a on
+
+| Opció | Escolta a | Per a |
+| --- | --- | --- |
+| `-L 8443:web-intern:443` | El **meu** equip | Arribar a un servei intern |
+| `-R 9000:localhost:3000` | El **servidor** | Publicar un servei meu; perillós, travessa el tallafoc des de dins |
+| `-D 1080` | El meu equip | *Proxy* SOCKS |
+| `-J salt` | — | Passar per l'equip de salt |
+
+Un túnel amb `-R` és una porta que el tallafoc no veu. Als servidors on no cal: `AllowTcpForwarding no`.
+
+### Què torna una ordre remota de PowerShell
+
+```text
+En local:   System.Diagnostics.Process
+En remot:   Deserialized.System.Diagnostics.Process
+```
+
+L'objecte remot conserva les **propietats** però ha perdut els **mètodes**: `Kill()` ja no hi és. Es filtra i s'actua **a l'altra banda**, i només es porta el resultat:
+
+```powershell
+Invoke-Command srv01, srv02, srv03 -ThrottleLimit 20 -ScriptBlock {
+    Get-Service spooler | Where-Object Status -eq Running | Stop-Service -PassThru
+} | Select-Object PSComputerName, Name, Status
+```
+
+`PSComputerName` diu de quin equip ve cada resultat. Els equips que no responen surten com a error: cal recollir-los (`-ErrorVariable`), perquè el que no contesta és justament el que interessa.
+
+### Recuperar l'accés perdut
+
+| Situació | Sortida |
+| --- | --- |
+| Error a `sshd_config` | Sessió encara oberta → corregir. Si no, consola de l'hipervisor |
+| Regla de tallafoc equivocada | Haver programat abans la reversió: `systemd-run --on-active=5min nft -f /etc/nftables.conf` |
+| Clau perduda | Segona clau d'un altre administrador; consola |
+| Servidor penjat | BMC: consola, registre de maquinari i, al final, reinici |
+| Compte de domini sense DC | Compte **local d'emergència**, amb contrasenya única (LAPS a Windows) i ús registrat |
+
+Regla: abans d'un canvi remot que pugui tallar l'accés, tenir **dos camins** i una reversió automàtica.
+
+## Exercicis resolts
+
+??? example "1. Interpretar un registre"
+    ```text
+    Failed password for invalid user admin from 203.0.113.9 port 51022
+    Failed password for invalid user oracle from 203.0.113.9 port 51040
+    Accepted publickey for hugo from 10.10.20.31 port 40112
+    ```
+
+    Què passa i què falta fer?
+
+    Un robot prova noms habituals: *invalid user* indica que no existeixen. No ha entrat. La tercera línia és un accés normal des de dins. Però `Failed password` revela que el servidor **encara admet contrasenyes** i que és accessible des d'Internet: `PasswordAuthentication no` i limitar l'origen.
+
+??? example "2. Configurar el client"
+    L'equip de salt és `salt.example.com`, usuari `berta`, i els servidors interns són `srv01` i `srv02` amb l'usuari `admin-berta` i una altra clau.
+
+    ```text
+    Host salt
+        HostName salt.example.com
+        User berta
+        IdentityFile ~/.ssh/id_salt
+    Host srv01 srv02
+        User admin-berta
+        IdentityFile ~/.ssh/id_admin
+        ProxyJump salt
+    ```
+
+    Amb `ssh srv01` n'hi ha prou. `scp` i `rsync` fan servir la mateixa configuració.
+
+??? example "3. Triar l'eina"
+    a) Reiniciar un servidor que no respon ni al ping. b) Canviar un paràmetre a 60 Linux. c) Ajudar una persona que no troba un botó. d) Donar accés temporal a un proveïdor.
+
+    a) **BMC**. b) **Ansible**: queda escrit i es pot repetir. c) Assistència compartida, amb el seu consentiment i a la vista. d) Compte propi amb caducitat, per VPN o equip de salt, només a aquell servidor, amb registre i **baixa** en acabar.
+
+??? example "4. RDP exposat"
+    Un client té el 3389 obert a Internet «perquè la gestoria hi entri». Proposa una alternativa i un pla per a avui.
+
+    **Avui:** limitar l'origen a l'adreça de la gestoria, comprovar els accessos (4624 de tipus 10) i actualitzar. **Aquesta setmana:** VPN o passarel·la RD amb MFA, compte personal per a cada gestor i tancar el port. Canviar-lo de número no compta com a solució.
+
 ## Preguntes de repàs
 
 ??? question "El client SSH avisa que la clau de l'equip ha canviat. Què fas?"

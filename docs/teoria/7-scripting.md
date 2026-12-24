@@ -463,6 +463,205 @@ Una tasca silenciosa que fa tres mesos que falla és pitjor que no tenir-la. Ha 
 
 Per configurar **molts equips**, una eina declarativa com **Ansible** descriu *com ha de quedar* i no *els passos*. Per a programes llargs, un llenguatge com Python. Un guió de 500 línies és un senyal que cal un altre camí.
 
+## Aprofundiment
+
+### Els paranys de `set -e`
+
+`set -euo pipefail` ajuda, però no ho veu tot. Resultats reals:
+
+| Codi | Què passa |
+| --- | --- |
+| `x=$(false)` | El guió s'atura. Correcte |
+| `local x=$(false)` | **Continua**: `local` acaba bé i amaga l'error |
+| `if f; then …`, amb un error dins de `f` | **Continua** dins de la funció: en una condició, `set -e` es desactiva |
+| `false | true` sense `pipefail` | Codi 0: l'error es perd |
+| `false | true` amb `pipefail` | Codi 1 |
+
+Solucions: separar la declaració (`local x; x=$(ordre)`), i comprovar de manera explícita el que importa:
+
+```bash
+if ! tar -czf "$desti" "$origen"; then
+  echo "La còpia ha fallat" >&2
+  exit 1
+fi
+```
+
+### La variable buida més cara
+
+```bash
+rm -r $DESTI/*          # si DESTI és buida, l'ordre passa a ser: rm -r /bin /boot /etc …
+```
+
+Tres proteccions, i calen totes:
+
+1. `set -u`: `DESTI: unbound variable`, i s'atura. **No** protegeix si existeix però és buida.
+2. `"${DESTI:?}"/*`: s'atura si no existeix **o és buida**.
+3. Provar primer amb `echo` o `ls` al lloc de `rm`.
+
+### Deixar que l'eina ho trobi
+
+Un guió curt amb errors habituals:
+
+```bash
+#!/bin/bash
+for f in $(ls *.txt); do
+  cat $f | grep error
+done
+cd $1
+rm -r $DESTI/*
+```
+
+ShellCheck el llegeix sense executar-lo:
+
+| Línia | Avís | Correcció |
+| --- | --- | --- |
+| 2 | SC2045: recórrer la sortida de `ls` és fràgil | `for f in ./*.txt` |
+| 3 | SC2086: falten cometes | `"$f"` |
+| 5 | SC2164: i si `cd` falla? | `cd -- "$1" || exit 1` |
+| 6 | SC2115: es pot convertir en `/*` | `"${DESTI:?}"/*` |
+
+La combinació de les línies 5 i 6 és la perillosa: si `cd` falla, el `rm` s'executa **en un altre directori**.
+
+El primer avís es veu amb un nom amb espais. Hi ha tres fitxers, `informe final.txt`, `informe` i `final.txt`:
+
+```text
+$ f="informe final.txt"
+$ ls $f              → final.txt   informe          ← dos fitxers que no són el que volies
+$ ls -- "$f"         → informe final.txt
+```
+
+### Comparar nombres i text
+
+| Expressió | Resultat | Per què |
+| --- | --- | --- |
+| Bash `[[ 10 > 9 ]]` | **Fals** | Compara **text**: «1» va abans que «9» |
+| Bash `(( 10 > 9 ))` | Cert | Compara nombres |
+| PowerShell `"10" -gt "9"` | **Fals** | El tipus de l'esquerra és text |
+| PowerShell `10 -gt "9"` | Cert | El de l'esquerra és un nombre i converteix l'altre |
+
+Tot el que ve d'un CSV és text. A PowerShell es converteix en llegir-lo: `[int]$_.edat`.
+
+### Errors que PowerShell no captura
+
+```powershell
+try { Get-Item /noexisteix; "continua" } catch { "capturat" }
+```
+
+```text
+Get-Item: Cannot find path '/noexisteix' because it does not exist.
+continua
+```
+
+L'error es veu però **no** salta al `catch`: és un error **no terminant**. Amb `-ErrorAction Stop`, o `$ErrorActionPreference = 'Stop'` a dalt de tot, sí:
+
+```text
+capturat: Cannot find path '/noexisteix' because it does not exist.
+```
+
+I els programes externs (`robocopy`, `git`) no generen excepcions: es mira `$LASTEXITCODE`. Compte amb `robocopy`: els codis de 0 a 7 són **èxit**.
+
+### Assajar abans de fer
+
+Amb `SupportsShouldProcess`, el mateix guió es pot provar sense risc:
+
+```text
+PS> ./neteja.ps1 -Ruta . -WhatIf
+What if: Performing the operation "Esborrar" on target "informe final.txt".
+What if: Performing the operation "Esborrar" on target "n.txt".
+```
+
+No s'ha esborrat res. A Bash s'aconsegueix amb una funció:
+
+```bash
+fes() { if [[ "${ASSAIG:-1}" == 1 ]]; then printf 'faria: %q ' "$@"; echo; else "$@"; fi; }
+fes rm -- "$fitxer"          # només mostra; amb ASSAIG=0, ho fa
+```
+
+El valor per defecte és **assajar**: cal demanar expressament que actuï.
+
+### Que no es trepitgin
+
+Una còpia que triga més del previst s'encavalca amb la següent. `flock` ho evita:
+
+```bash
+exec 9> /run/lock/copia.lock
+flock -n 9 || { echo "Ja s'està executant" >&2; exit 1; }
+```
+
+El bloqueig el té el **procés**, no el fitxer: si el guió mor, s'allibera sol. Un fitxer `copia.lock` creat amb `touch` quedaria allà per sempre després d'un `kill -9`. Un servei de systemd ja ho fa sense res més: no s'engega dues vegades.
+
+### Comprovar un calendari
+
+```text
+$ systemd-analyze calendar --iterations=3 'Mon..Fri 02:30'
+Normalized form: Mon..Fri *-*-* 02:30:00
+    Next elapse: Fri 2026-12-25 02:30:00 UTC
+   Iteration #2: Mon 2026-12-28 02:30:00 UTC
+   Iteration #3: Tue 2026-12-29 02:30:00 UTC
+```
+
+Dues coses que es descobreixen aquí i no a les tres de la matinada: la zona horària és **UTC**, i també s'executarà el dia de Nadal. A cron, un parany afegit: si s'omplen **alhora** el dia del mes i el de la setmana, s'executa quan es compleix **qualsevol** dels dos.
+
+A l'octubre, a les 02:30 locals hi passem **dues** vegades, i al març, cap. Les tasques delicades es programen fora de la franja de 02:00 a 03:00, o en UTC.
+
+### Un registre que serveixi
+
+```bash
+registra() { logger -t copia -p "user.$1" -- "$2"; }
+registra info "inici origen=$origen"
+registra err  "espai insuficient a $desti"
+```
+
+Amb `logger` els missatges van al diari del sistema: `journalctl -t copia -p err`. Un bon missatge diu **què**, **on** i **amb quin resultat**. Per saber que una tasca **no s'ha executat**, el control ha de ser extern: el monitoratge avisa si l'última còpia té més de 26 hores.
+
+## Exercicis resolts
+
+??? example "1. Què fa aquest guió?"
+    ```bash
+    find /var/spool/app -type f -mmin +60 -print0 | xargs -0 -r mv -t /srv/arxiu --
+    ```
+
+    Mou a `/srv/arxiu` els fitxers no modificats en l'última hora. `-print0` i `-0` separen amb un caràcter nul: suporta espais i salts de línia als noms. `-r` evita executar `mv` si no n'hi ha cap. `-t` indica la destinació i `--`, que ja no hi ha més opcions. Risc: dos fitxers amb el mateix nom en subcarpetes diferents es **sobreescriuen**; s'evita amb `mv -n` o conservant l'estructura.
+
+??? example "2. Corregir"
+    ```bash
+    #!/bin/bash
+    LLIURE=`df / | tail -1 | awk '{print $4}'`
+    if [ $LLIURE < 1000000 ]; then
+      echo "Poc espai" | mail -s Avis admin
+    fi
+    ```
+
+    L'error greu és `<`: dins de `[ ]` és una **redirecció**, i intenta llegir un fitxer que es diu `1000000`. Cal `-lt`, o `(( lliure < 1000000 ))`. A més: cometes, `$( )` i una unitat explícita.
+
+    ```bash
+    #!/usr/bin/env bash
+    set -euo pipefail
+    lliure=$(df --output=avail -k / | tail -n 1 | tr -d ' ')
+    if (( lliure < 1000000 )); then
+      logger -p user.warning -t espai "queden ${lliure} KB a /"
+    fi
+    ```
+
+??? example "3. Els tres registres més grans"
+    Fes-ho en Bash i en PowerShell.
+
+    ```bash
+    find /var/log -xdev -type f -printf '%s\t%p\n' | sort -rn | head -n 3
+    ```
+
+    ```powershell
+    Get-ChildItem C:\Logs -File -Recurse | Sort-Object Length -Descending |
+      Select-Object -First 3 FullName, @{n='MB'; e={[math]::Round($_.Length / 1MB, 1)}}
+    ```
+
+    Bash necessita que la mida vagi **davant** per ordenar-la; PowerShell ordena per una propietat i no cal retallar text.
+
+??? example "4. A mà funciona, a cron no"
+    `*/10 * * * * cd dades && python3 informe.py > sortida-$(date +%H%M).txt` no fa res. Troba tres causes possibles.
+
+    1. `%` a cron vol dir **salt de línia**: s'escapa (`\%`) o, millor, es posa tot dins d'un guió. 2. `cd dades` és relatiu a la carpeta personal: cal la ruta completa. 3. El `PATH` mínim o variables que falten. Per veure l'error: `>> /var/log/informe.log 2>&1`. Un guió amb rutes absolutes cridat des d'un temporitzador evita les tres.
+
 ## Preguntes de repàs
 
 ??? question "Quina diferència hi ha entre una canonada de Bash i una de PowerShell?"

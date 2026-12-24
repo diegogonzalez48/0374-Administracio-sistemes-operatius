@@ -125,12 +125,18 @@ id_provider = ad
 access_provider = ad
 ad_domain = empresa.lab
 krb5_realm = EMPRESA.LAB
-cache_credentials = True              # permet iniciar sessió sense connexió amb el DC
-use_fully_qualified_names = False     # "anna.puig" en lloc de "anna.puig@empresa.lab"
-fallback_homedir = /home/%d/%u        # /home/empresa.lab/anna.puig
+# permet iniciar sessió sense connexió amb el DC
+cache_credentials = True
+# "anna.puig" en lloc de "anna.puig@empresa.lab"
+use_fully_qualified_names = False
+# /home/empresa.lab/anna.puig
+fallback_homedir = /home/%d/%u
 default_shell = /bin/bash
-ldap_id_mapping = True                # UID/GID calculats a partir del SID (mateix valor als Linux amb SSSD)
+# UID/GID calculats a partir del SID (mateix valor als Linux amb SSSD)
+ldap_id_mapping = True
 ```
+
+Els comentaris van en una línia pròpia: al final d'una opció passarien a formar part del valor.
 
 Després de canviar-lo: `systemctl restart sssd` i, si cal buidar la memòria cau, `sss_cache -E`.
 

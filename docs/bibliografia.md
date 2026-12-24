@@ -5,7 +5,7 @@
 - IOC – Administració de sistemes operatius (0374), materials del CFGS ASIX.
 - Linux Professional Institute – [LPIC-1 (101-500 i 102-500)](https://www.lpi.org/our-certifications/lpic-1-overview/) i [Learning Materials](https://learning.lpi.org/).
 - Red Hat – RH124 *Red Hat System Administration I* i RH134 *Red Hat System Administration II* (preparació de l'EX200 RHCSA).
-- Microsoft Learn – camins d'aprenentatge d'[AZ-800 i AZ-801](https://learn.microsoft.com/credentials/certifications/windows-server-hybrid-administrator/) (Windows Server Hybrid Administrator); AZ-900, AZ-104 i AZ-700 com a ampliació al núvol.
+- Microsoft Learn – camins d'aprenentatge de la certificació de [Windows Server](https://learn.microsoft.com/credentials/certifications/windows-server-hybrid-administrator/) (examen AZ-802, que el setembre de 2026 va substituir l'AZ-800 i l'AZ-801); AZ-900, AZ-104 i AZ-700 com a ampliació al núvol.
 
 ## Documentació tècnica (anglès)
 
@@ -32,5 +32,5 @@
 | --- | --- | --- |
 | Linux | **LPIC-1** (101-500 i 102-500) | A1, A2, A7, A8 (arrencada, processos, cron, Bash) |
 | Linux | **RHCSA** (EX200) | A1, A2, A4, A5, A7 (systemd, SSH, NFS, temporitzadors, SELinux) |
-| Windows Server | **AZ-800** i **AZ-801** (Windows Server Hybrid Administrator Associate) | A3, A4, A6, A8 (AD DS, GPO, WinRM, impressió, PowerShell) |
+| Windows Server | **AZ-802** (Windows Server Administrator Associate); substitueix l'AZ-800 i l'AZ-801, retirats el 30/9/2026 | A3, A4, A6, A8 (AD DS, GPO, WinRM, impressió, PowerShell) |
 | Núvol | **AZ-900**, **AZ-104**, **AZ-700** | Ampliació: Microsoft Entra ID, administració i xarxes a Azure |

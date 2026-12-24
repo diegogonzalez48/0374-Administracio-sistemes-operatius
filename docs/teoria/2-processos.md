@@ -61,7 +61,7 @@ En acabar, deixa un **codi de sortida**: 0 vol dir correcte. El pare l'ha de rec
 | Cas | Què és | Problema |
 | --- | --- | --- |
 | **Zombi** | Ha acabat però el pare no n'ha recollit el codi | Ocupa una entrada de la taula; no es pot matar, cal actuar sobre el pare |
-| **Orfe** | El pare ha mort | Cap: l'adopta el PID 1 |
+| **Orfe** | El pare ha mort | Cap: l'adopta el PID 1, o un procés que s'hagi declarat adoptant (*subreaper*), com el gestor d'usuari de systemd |
 
 ## 2.2 Fils d'execució
 
@@ -289,6 +289,135 @@ Si ho sembla: **aïllar** l'equip, capturar evidències i **després** aturar-lo
 ### Documentar la normalitat
 
 Una llista dels processos habituals d'un servidor acabat d'instal·lar, amb usuari, ports i dependències, és la **línia de base**. Sense ella, no es pot saber què sobra.
+
+## Aprofundiment
+
+Les sortides són reals, d'una màquina Linux de dos nuclis.
+
+### Un zombi, en directe
+
+Un programa crea un fill que acaba de seguida, i el pare no en recull el codi:
+
+```text
+  PID  PPID STAT COMMAND
+ 2211  2204 S    pare
+ 2212  2211 Z    pare
+$ kill -9 2212
+$ ps …
+ 2212  2211 Z    pare        ← continua igual
+```
+
+El `kill -9` no fa **res**: el procés ja és mort i només en queda la fitxa. Quan acaba el pare (2211), el PID 1 l'hereta i la neteja. Un zombi no gasta CPU ni memòria; mil zombis indiquen un **pare mal programat** i poden esgotar els PID.
+
+### Dos fils i un comptador
+
+Dos fils sumen un milió cadascun a la mateixa variable. El resultat hauria de ser 2 000 000:
+
+| | 1a execució | 2a | 3a |
+| --- | --- | --- | --- |
+| Sense protecció | 1 081 375 | 1 006 528 | 1 017 227 |
+| Amb *mutex* | 2 000 000 | 2 000 000 | 2 000 000 |
+
+Sumar són **tres** passos: llegir, incrementar i escriure. Si dos fils llegeixen el mateix valor, una de les sumes es perd. El pitjor és que el resultat **canvia cada cop** i que amb poques dades potser surt bé: és un error que passa les proves i apareix en producció.
+
+### Què fa de debò el valor *nice*
+
+Dos processos que només gasten CPU, obligats a compartir **un sol nucli**:
+
+```text
+  PID  NI %CPU
+ 2243   0 90.0
+ 2244  10  9.6
+```
+
+La diferència de 10 punts dona aproximadament **deu vegades menys** CPU. Ara bé, si hi hagués un nucli lliure per a cada un, tots dos anirien al 100 %: *nice* **reparteix quan hi ha competència**, no limita.
+
+| Vull… | Eina |
+| --- | --- |
+| Que la còpia de seguretat no molesti | `nice -n 19 ionice -c 3` |
+| Que no passi mai de mig nucli | `CPUQuota=50%` (cgroup) |
+| Que no es mengi la memòria | `MemoryMax=1G` |
+| Provar-ho sense crear cap servei | `systemd-run --scope -p CPUQuota=50% ordre` |
+
+### SIGTERM i SIGKILL, comparats
+
+Un guió crea un fitxer de bloqueig i té previst esborrar-lo en acabar:
+
+```bash
+trap 'echo "SIGTERM: tanco i esborro el bloqueig"; rm -f d.lock; exit 0' TERM
+```
+
+| Senyal | Què fa | Codi | Bloqueig |
+| --- | --- | --- | --- |
+| `kill PID` | Escriu el missatge i neteja | 0 | Esborrat |
+| `kill -9 PID` | Res: mor a l'instant | **137** | **Continua allà** |
+
+137 és 128 + 9: un codi superior a 128 vol dir «mort per un senyal». 143 (128 + 15) és un SIGTERM sense tractar, i un **137 que ningú ha enviat** acostuma a ser el nucli, que ha matat el procés per falta de memòria (*OOM killer*). Es confirma amb `journalctl -k | grep -i oom`.
+
+### Els límits, vistos per l'aplicació
+
+```text
+$ ulimit -n 10          # com a molt, 10 fitxers oberts
+$ python3 programa.py
+OSError: [Errno 24] Too many open files: '/etc/hostname'
+```
+
+*Too many open files* és un clàssic en servidors web i bases de dades: cada connexió és un fitxer obert. En un servei de systemd es canvia amb `LimitNOFILE=`, no amb `ulimit`. Abans de pujar el límit, cal mirar `ls /proc/PID/fd | wc -l` al llarg del temps: si no para de créixer, l'aplicació **no tanca** el que obre.
+
+### Un servidor lent: el mètode
+
+| Pas | Ordre | Si surt malament |
+| --- | --- | --- |
+| 1. Càrrega i nuclis | `uptime`, `nproc` | Càrrega per sobre dels nuclis: hi ha cua |
+| 2. CPU o disc? | `vmstat 1 5` | Columna `r` alta: CPU. Columna `b` alta i `wa`: disc |
+| 3. Qui? | `ps -eo pid,stat,pcpu,pmem,comm --sort=-pcpu`, i buscar `D` | Identificar el procés |
+| 4. Memòria | `free -h`, columnes `si` i `so` de `vmstat` | Intercanvi continu: falta memòria |
+| 5. Què ha canviat? | `journalctl --since`, `systemctl list-timers` | Actualització, còpia, pic d'ús |
+
+Es mira **primer** i s'actua després. Reiniciar esborra les proves i, si la causa és una tasca programada, el problema tornarà a la mateixa hora.
+
+### Per què no arrenca un servei
+
+`systemctl status` ho diu gairebé tot si se sap llegir el codi:
+
+| Missatge | Significat |
+| --- | --- |
+| `status=203/EXEC` | No s'ha pogut executar: ruta equivocada, sense permís o intèrpret inexistent |
+| `status=217/USER` | L'usuari de `User=` no existeix |
+| `status=226/NAMESPACE` | Una restricció (`ReadWritePaths`…) apunta a un directori que no hi és |
+| `code=killed, signal=KILL` | OOM, o `TimeoutStopSec` esgotat |
+| `Start request repeated too quickly` | S'ha reiniciat massa vegades; corregir la causa i fer `systemctl reset-failed` |
+
+Després d'editar una unitat cal `systemctl daemon-reload`. I abans d'engegar-la, `systemd-analyze verify unitat.service`.
+
+## Exercicis resolts
+
+??? example "1. Calcular el temps d'espera"
+    Tres processos arriben alhora: A necessita 8 ms, B 4 ms i C 2 ms. Compara l'espera mitjana amb FCFS (ordre A, B, C), SJF i torn rotatori de 2 ms.
+
+    **FCFS:** esperen 0, 8 i 12 → mitjana **6,7 ms**. **SJF** (C, B, A): 0, 2 i 6 → **2,7 ms**. **Rotatori:** A(0–2) B(2–4) C(4–6) A(6–8) B(8–10) A(10–14). Acaben a 14, 10 i 6; l'espera és el final menys la CPU: 6, 6 i 4 → **5,3 ms**. SJF guanya, però s'ha de conèixer el futur; el rotatori fa que **tothom** comenci aviat.
+
+??? example "2. Interpretar un `ps`"
+    ```text
+    USER     PID  PPID STAT %CPU COMMAND
+    www-data 812     1 Ss    0.1 /usr/sbin/apache2
+    www-data 4410  812 R    98.7 /tmp/.x/kworker
+    root     95      2 I     0.0 [kworker/0:1]
+    ```
+
+    Què crida l'atenció?
+
+    El 4410. Els `kworker` de debò són fils del nucli: van entre claudàtors, són de `root` i el pare és el PID 2. Aquest és un fitxer de `/tmp/.x`, fill del servidor web i gasta tota la CPU: probablement un miner que ha entrat per l'aplicació. S'aïlla, es capturen evidències (`/proc/4410/exe`, connexions) i després s'atura. El problema **de fons** és la web.
+
+??? example "3. After i Requires"
+    El servei `app` necessita la base de dades i sovint falla en arrencar la màquina, però engegat a mà va bé. A la unitat hi ha `Requires=mariadb.service`. Què falta?
+
+    `After=mariadb.service`. Sense, systemd engega tots dos **alhora**. I si la base triga a acceptar connexions encara pot fallar: `Restart=on-failure` amb `RestartSec=5` ho cobreix.
+
+??? example "4. Matar per nom"
+    Un company proposa `pkill python` per aturar un guió encallat en un servidor compartit. Què li dius?
+
+    Que en pot aturar d'altres: serveis i eines del sistema també són Python. Primer `pgrep -af python`, triar el PID, comprovar-ne el propietari i l'ordre completa, i `kill` només a aquell.
 
 ## Preguntes de repàs
 
