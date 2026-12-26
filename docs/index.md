@@ -83,3 +83,6 @@ Cada pàgina de la guia segueix la mateixa estructura:
     - El prompt `$` és un usuari normal, `#` és root i `PS>` és PowerShell (elevat quan cal).
     - Abans de cada canvi important, fes una instantània a Proxmox: és la teva xarxa de seguretat.
     - L'ús d'IA generativa es permet per entendre ordres i errors, però s'ha de declarar i cal verificar cada ordre abans d'executar-la.
+
+!!! note "Llicència i autoria"
+    Material docent de Diego González (curs 2026-27), amb llicència [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca). Les marques són dels seus propietaris. Els textos oficials del currículum (resultats d'aprenentatge, criteris i títols dels continguts) són de la Generalitat de Catalunya.
