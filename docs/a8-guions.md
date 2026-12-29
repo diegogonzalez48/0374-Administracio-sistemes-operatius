@@ -577,6 +577,9 @@ sudo comptes.sh usuaris.csv
     Material opcional. Si no has fet servir mai Git, comença per la [L0](https://diegogonzalez48.github.io/Git-Segur/l00-que-es/) i la [L1](https://diegogonzalez48.github.io/Git-Segur/l01-commits/) de Git segur. Abans de pujar cap guió, mira la
     [L5](https://diegogonzalez48.github.io/Git-Segur/l05-secrets/): una contrasenya que ha entrat al repositori continua a la història encara que l'esborris. El [lab 3](https://diegogonzalez48.github.io/Git-Segur/labs/lab3-forgejo/) munta un servidor de Git propi, en fa la còpia i el recupera.
 
+!!! tip "I si el guió creix? Python segur"
+    Material opcional: aquesta activitat es fa amb Bash i PowerShell. Quan calgui analitzar registres o parlar amb una API, [Python segur](https://diegogonzalez48.github.io/Python-Segur/) ensenya a fer-ho. El [lab 2](https://diegogonzalez48.github.io/Python-Segur/labs/lab2/) és un guió heretat amb vuit forats per tancar.
+
 ## 9. Comprovació
 
 ```bash
