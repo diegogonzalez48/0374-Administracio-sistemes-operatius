@@ -288,6 +288,8 @@ Si roben la clau, només poden saber l'espai del disc. És el mínim privilegi a
 
 ### Túnels: què s'obre i cap a on
 
+[![Amb -L escolta el meu equip, amb -R escolta el servidor i amb -D el meu equip fa de proxy](../assets/images/tunels-ssh.svg){ width="800" loading=lazy }](../assets/images/tunels-ssh.svg)
+
 | Opció | Escolta a | Per a |
 | --- | --- | --- |
 | `-L 8443:web-intern:443` | El **meu** equip | Arribar a un servei intern |

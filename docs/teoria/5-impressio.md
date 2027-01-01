@@ -45,9 +45,7 @@ Si surten pàgines plenes de símbols estranys, la impressora ha rebut un llengu
 
 ### El camí d'un treball
 
-```text
-aplicació ──► controlador o filtre ──► cua ──► port ──► impressora
-```
+[![Tres impressores lògiques amb permisos diferents, una cua i una sola impressora física](../assets/images/cami-impressio.svg){ width="800" loading=lazy }](../assets/images/cami-impressio.svg)
 
 | Element | Què és |
 | --- | --- |

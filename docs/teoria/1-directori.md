@@ -271,9 +271,7 @@ Condicions: DNS del domini, hora correcta, nom únic i un compte amb permís. L'
 
 L'estratègia **AGDLP** els encadena: comptes → grup global → grup local de domini → permís.
 
-```text
-berta ──► G_Vendes ──► DL_Ofertes_Escriure ──► carpeta Ofertes
-```
+[![Comptes dins d'un grup global, aquest dins d'un grup local de domini, i el permís només per a l'últim](../assets/images/agdlp.svg){ width="800" loading=lazy }](../assets/images/agdlp.svg)
 
 Una **unitat organitzativa no dona permisos** sobre fitxers: per a això hi ha els grups. Un grup no rep directives: per a això hi ha les unitats.
 

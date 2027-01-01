@@ -89,14 +89,7 @@ A Linux, `ps -eLf` mostra els fils; a Windows, el Monitor de recursos o Process 
 
 ## 2.3 Transicions d'estat
 
-```text
-              admès                assignat
-   nou ─────────────► preparat ─────────────► executant ─────► acabat
-                         ▲ ▲                     │  │
-                         │ └──── temps esgotat ──┘  │ espera un recurs
-                         │                          ▼
-                         └──── recurs a punt ──── bloquejat
-```
+[![Nou, preparat, executant, bloquejat i acabat, i què fa passar de l'un a l'altre](../assets/images/estats-proces.svg){ width="800" loading=lazy }](../assets/images/estats-proces.svg)
 
 | Transició | Causa |
 | --- | --- |
