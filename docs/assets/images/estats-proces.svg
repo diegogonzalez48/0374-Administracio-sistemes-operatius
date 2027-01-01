@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">La vida d&#x27;un procés</title>
+<desc id="d">Un procés nou passa a preparat. El planificador el fa executant. Si se li acaba el torn torna a preparat. Si espera un recurs queda bloquejat i, quan arriba, torna a preparat. En acabar, surt.</desc>
+<defs><marker id="f17313a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#17313a"/></marker><marker id="f00695c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00695c"/></marker><marker id="f0b57a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b57a4"/></marker><marker id="fa34700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a34700"/></marker></defs>
+<rect x="1" y="1" width="798" height="418" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">La vida d&#x27;un procés</text>
+<rect x="35.0" y="102.0" width="110" height="56" rx="9" fill="#f1f5f6" stroke="#48606a" stroke-width="1.8"/>
+<text x="90" y="135.25" font-size="15" fill="#48606a" text-anchor="middle" font-weight="700">Nou</text>
+<rect x="235.0" y="98.0" width="150" height="64" rx="9" fill="#e3eefa" stroke="#0b57a4" stroke-width="1.8"/>
+<text x="310" y="126.25" font-size="15" fill="#0b57a4" text-anchor="middle" font-weight="700">Preparat</text>
+<text x="310" y="145.25" font-size="13" fill="#17313a" text-anchor="middle" font-weight="400">fa cua</text>
+<rect x="485.0" y="98.0" width="150" height="64" rx="9" fill="#00695c" stroke="#00695c" stroke-width="1.8"/>
+<text x="560" y="126.25" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Executant</text>
+<text x="560" y="145.25" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="400">té la CPU</text>
+<rect x="676.0" y="102.0" width="92" height="56" rx="9" fill="#f1f5f6" stroke="#48606a" stroke-width="1.8"/>
+<text x="722" y="135.25" font-size="15" fill="#48606a" text-anchor="middle" font-weight="700">Acabat</text>
+<rect x="350.0" y="240.0" width="170" height="64" rx="9" fill="#fdeedd" stroke="#a34700" stroke-width="1.8"/>
+<text x="435" y="268.25" font-size="15" fill="#a34700" text-anchor="middle" font-weight="700">Bloquejat</text>
+<text x="435" y="287.25" font-size="13" fill="#17313a" text-anchor="middle" font-weight="400">espera disc o xarxa</text>
+<polyline points="147,130 232,130" fill="none" stroke="#17313a" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f17313a)"/>
+<text x="189" y="120" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">admès</text>
+<polyline points="387,116 482,116" fill="none" stroke="#00695c" stroke-width="3" stroke-linejoin="round" marker-end="url(#f00695c)"/>
+<text x="434" y="104" font-size="13" fill="#00695c" text-anchor="middle" font-weight="600">li toca</text>
+<polyline points="482,146 387,146" fill="none" stroke="#0b57a4" stroke-width="3" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<text x="434" y="166" font-size="13" fill="#0b57a4" text-anchor="middle" font-weight="600">s&#x27;acaba el torn</text>
+<polyline points="637,130 673,130" fill="none" stroke="#17313a" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f17313a)"/>
+<polyline points="560,164 560,272 523,272" fill="none" stroke="#a34700" stroke-width="3" stroke-linejoin="round" marker-end="url(#fa34700)"/>
+<text x="572" y="224" font-size="13" fill="#a34700" text-anchor="start" font-weight="600">demana una lectura</text>
+<polyline points="347,272 310,272 310,165" fill="none" stroke="#a34700" stroke-width="3" stroke-linejoin="round" marker-end="url(#fa34700)"/>
+<text x="298" y="224" font-size="13" fill="#a34700" text-anchor="end" font-weight="600">la dada ja hi és</text>
+<rect x="28" y="322" width="744" height="84" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="346" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">De bloquejat no es torna mai directament a executar: primer es fa cua.</text>
+<text x="44" y="368" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">A Linux, ps mostra R (executant o preparat), S (bloquejat que es pot interrompre), D (esperant el disc),</text>
+<text x="44" y="390" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">T (aturat) i Z (zombi: ha acabat i el seu pare encara no ho ha recollit).</text>
+</svg>

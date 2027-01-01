@@ -54,15 +54,7 @@ Els treballs es desen a `/var/spool/at/` (Alma) o `/var/spool/cron/atjobs/` (Ubu
 
 ### 3.1 Sintaxi
 
-```text
-┌───────────── minut (0–59)
-│ ┌─────────── hora (0–23)
-│ │ ┌───────── dia del mes (1–31)
-│ │ │ ┌─────── mes (1–12 o jan–dec)
-│ │ │ │ ┌───── dia de la setmana (0–7, 0 i 7 = diumenge, o sun–sat)
-│ │ │ │ │
-* * * * *  ordre
-```
+[![Minut, hora, dia del mes, mes, dia de la setmana i ordre, amb tres exemples](assets/images/cron-camps.svg){ width="800" loading=lazy }](assets/images/cron-camps.svg)
 
 | Expressió | Significat |
 | --- | --- |

@@ -5,32 +5,35 @@ fan servir 0370, 0375, C037 i C038, de manera que el que despleguis aquí és el
 
 ## 1. Mapa del laboratori
 
-```text
-                         Xarxa de gestió aïllada 10.0.99.0/24 (sense encaminament cap a l'aula)
-                              │
-                     ┌────────┴────────┐
-                     │  BMC / IPMI      │  10.0.99.10  (port de gestió dedicat, 623/UDP, web 443)
-   ┌─────────────────┴─────────────────┴───────────────────────────────────────┐
-   │ SuperMicro H8DGT-HF · 2× AMD Opteron 6200/6300 (sòcol G34) · x86-64-v2     │
-   │ Proxmox VE 9 (Debian 13 + KVM/QEMU) · pve01 · https://192.168.150.10:8006  │
-   │                                                                             │
-   │  vmbr0 (VLAN-aware, enllaçat a la NIC de l'aula)                            │
-   │    ├─ VLAN 10 servidors 10.10.10.0/24                                       │
-   │    │    ├─ dc01   Windows Server 2025 (AD DS, DNS, impressió)   .10        │
-   │    │    ├─ alma01 AlmaLinux 10.3 x86_64_v2 (Samba, NFS, CUPS)  .21        │
-   │    │    └─ ubu01  Ubuntu 26.04 Server (Cockpit, NFS, scripts)  .22        │
-   │    └─ VLAN 201 aula 192.168.150.0/24 (passarel·la .254)                     │
-   │  vmbr1 (sense port físic): xarxes internes de proves i VLAN 700/701 de C038 │
-   └─────────────────────────────────────────────────────────────────────────────┘
-                              │
-                   Xarxa d'aula 192.168.150.0/24
-     ┌────────────────────────┼─────────────────────────────┐
-     │                        │                             │
- Portàtils de l'alumnat    HP LaserJet Pro M203dn       Commutador sw2profe
- VirtualBox:               IP fixa 192.168.150.40       (0370: VLAN 201, 700, 701)
- · Windows 11 Pro Education
- · Ubuntu 26.04 Desktop + Docker CE
-```
+[![Proxmox amb dc01, alma01 i ubu01 a la VLAN 10, l'aula a la 201 i la gestió en una xarxa a part](assets/images/laboratori-0374.svg){ width="800" loading=lazy }](assets/images/laboratori-0374.svg)
+
+??? note "El mateix esquema, amb tots els detalls"
+    ```text
+                             Xarxa de gestió aïllada 10.0.99.0/24 (sense encaminament cap a l'aula)
+                                  │
+                         ┌────────┴────────┐
+                         │  BMC / IPMI      │  10.0.99.10  (port de gestió dedicat, 623/UDP, web 443)
+       ┌─────────────────┴─────────────────┴───────────────────────────────────────┐
+       │ SuperMicro H8DGT-HF · 2× AMD Opteron 6200/6300 (sòcol G34) · x86-64-v2     │
+       │ Proxmox VE 9 (Debian 13 + KVM/QEMU) · pve01 · https://192.168.150.10:8006  │
+       │                                                                             │
+       │  vmbr0 (VLAN-aware, enllaçat a la NIC de l'aula)                            │
+       │    ├─ VLAN 10 servidors 10.10.10.0/24                                       │
+       │    │    ├─ dc01   Windows Server 2025 (AD DS, DNS, impressió)   .10        │
+       │    │    ├─ alma01 AlmaLinux 10.3 x86_64_v2 (Samba, NFS, CUPS)  .21        │
+       │    │    └─ ubu01  Ubuntu 26.04 Server (Cockpit, NFS, scripts)  .22        │
+       │    └─ VLAN 201 aula 192.168.150.0/24 (passarel·la .254)                     │
+       │  vmbr1 (sense port físic): xarxes internes de proves i VLAN 700/701 de C038 │
+       └─────────────────────────────────────────────────────────────────────────────┘
+                                  │
+                       Xarxa d'aula 192.168.150.0/24
+         ┌────────────────────────┼─────────────────────────────┐
+         │                        │                             │
+     Portàtils de l'alumnat    HP LaserJet Pro M203dn       Commutador sw2profe
+     VirtualBox:               IP fixa 192.168.150.40       (0370: VLAN 201, 700, 701)
+     · Windows 11 Pro Education
+     · Ubuntu 26.04 Desktop + Docker CE
+    ```
 
 !!! warning "Adreces d'exemple"
     Les adreces són les de la convenció dels apunts. El teu enunciat pot assignar-te un altre rang o un altre

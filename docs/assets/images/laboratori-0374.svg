@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">El laboratori del mòdul</title>
+<desc id="d">El servidor Proxmox pve01 té dues xarxes. A la VLAN 10 de servidors hi ha dc01, alma01 i ubu01. A l&#x27;aula, VLAN 201, hi ha els portàtils i la impressora. La gestió del servidor va per una xarxa aïllada.</desc>
+<defs><marker id="f17313a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#17313a"/></marker></defs>
+<rect x="1" y="1" width="798" height="468" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">El laboratori del mòdul</text>
+<rect x="28" y="62" width="744" height="190" rx="12" fill="#e0f2f0" stroke="#00695c" stroke-width="1.6"/>
+<text x="42" y="85" font-size="15" fill="#00695c" text-anchor="start" font-weight="700">Proxmox VE 9 · pve01 · 192.168.150.10 · SuperMicro H8DGT-HF</text>
+<rect x="44" y="96" width="712" height="142" rx="12" fill="#e3eefa" stroke="#0b57a4" stroke-width="1.6"/>
+<text x="58" y="119" font-size="15" fill="#0b57a4" text-anchor="start" font-weight="700">VLAN 10 · servidors · 10.10.10.0/24</text>
+<rect x="64" y="146" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="100" cy="152.5" r="2.4" fill="#fff"/><rect x="70" y="151.2" width="16" height="2.6" fill="#fff"/>
+<rect x="64" y="161" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="100" cy="167.5" r="2.4" fill="#fff"/><rect x="70" y="166.2" width="16" height="2.6" fill="#fff"/>
+<rect x="64" y="176" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="100" cy="182.5" r="2.4" fill="#fff"/><rect x="70" y="181.2" width="16" height="2.6" fill="#fff"/>
+<text x="118" y="156" font-size="15" fill="#17313a" text-anchor="start" font-weight="700">dc01  .10</text>
+<text x="118" y="176" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">Windows Server 2025</text>
+<text x="118" y="194" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">domini, DNS, impressió</text>
+<rect x="304" y="146" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="340" cy="152.5" r="2.4" fill="#fff"/><rect x="310" y="151.2" width="16" height="2.6" fill="#fff"/>
+<rect x="304" y="161" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="340" cy="167.5" r="2.4" fill="#fff"/><rect x="310" y="166.2" width="16" height="2.6" fill="#fff"/>
+<rect x="304" y="176" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="340" cy="182.5" r="2.4" fill="#fff"/><rect x="310" y="181.2" width="16" height="2.6" fill="#fff"/>
+<text x="358" y="156" font-size="15" fill="#17313a" text-anchor="start" font-weight="700">alma01  .21</text>
+<text x="358" y="176" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">AlmaLinux 10.3</text>
+<text x="358" y="194" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">Samba, NFS, CUPS</text>
+<rect x="544" y="146" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="580" cy="152.5" r="2.4" fill="#fff"/><rect x="550" y="151.2" width="16" height="2.6" fill="#fff"/>
+<rect x="544" y="161" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="580" cy="167.5" r="2.4" fill="#fff"/><rect x="550" y="166.2" width="16" height="2.6" fill="#fff"/>
+<rect x="544" y="176" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="580" cy="182.5" r="2.4" fill="#fff"/><rect x="550" y="181.2" width="16" height="2.6" fill="#fff"/>
+<text x="598" y="156" font-size="15" fill="#17313a" text-anchor="start" font-weight="700">ubu01  .22</text>
+<text x="598" y="176" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">Ubuntu 26.04</text>
+<text x="598" y="194" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">Cockpit, NFS, guions</text>
+<polyline points="400,254 400,290" fill="none" stroke="#17313a" stroke-width="3" stroke-linejoin="round" marker-end="url(#f17313a)" marker-start="url(#f17313a)"/>
+<rect x="28" y="294" width="500" height="104" rx="12" fill="#fdeedd" stroke="#a34700" stroke-width="1.6"/>
+<text x="42" y="317" font-size="15" fill="#a34700" text-anchor="start" font-weight="700">VLAN 201 · aula · 192.168.150.0/24</text>
+<rect x="64" y="333" width="40" height="27" rx="3" fill="#a34700"/><rect x="68" y="337" width="32" height="19" fill="#fff"/><path d="M80 360h8v5h7v4h-22v-4h7z" fill="#a34700"/>
+<text x="114" y="346" font-size="14" fill="#17313a" text-anchor="start" font-weight="700">Portàtils amb VirtualBox</text>
+<text x="114" y="365" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">Windows 11 i Ubuntu 26.04</text>
+<rect x="354" y="334" width="36" height="24" rx="4" fill="#ffffff" stroke="#a34700" stroke-width="2.4"/>
+<rect x="360" y="324" width="24" height="12" rx="2" fill="#ffffff" stroke="#a34700" stroke-width="2"/>
+<text x="402" y="346" font-size="14" fill="#17313a" text-anchor="start" font-weight="700">Impressora HP</text>
+<text x="402" y="365" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">.40</text>
+<rect x="552" y="294" width="220" height="104" rx="12" fill="#fbe9e7" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="566" y="317" font-size="15" fill="#b3261e" text-anchor="start" font-weight="700">Gestió · 10.0.99.0/24</text>
+<text x="566" y="342" font-size="14" fill="#17313a" text-anchor="start" font-weight="600">BMC del servidor: .10</text>
+<text x="566" y="364" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">sense camí cap a l&#x27;aula</text>
+<polyline points="662,254 662,290" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<rect x="28" y="414" width="744" height="40" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="438" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Les adreces són d&#x27;exemple: fes servir sempre les del teu enunciat.</text>
+</svg>

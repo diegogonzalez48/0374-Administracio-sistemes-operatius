@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 404" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">De la persona al permís, passant per dos grups</title>
+<desc id="d">Els comptes entren en un grup global segons la feina. El grup global entra en un grup local de domini segons el permís. El permís es dona només al grup local de domini.</desc>
+<defs><marker id="f0b57a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b57a4"/></marker><marker id="fa34700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a34700"/></marker><marker id="f6a3d9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6a3d9a"/></marker></defs>
+<rect x="1" y="1" width="798" height="402" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">De la persona al permís, passant per dos grups</text>
+<circle cx="76" cy="100" r="9" fill="#0b57a4"/><path d="M59 130a17 17 0 0 1 34 0z" fill="#0b57a4"/>
+<text x="76" y="150" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700">Berta</text>
+<polyline points="104,112 196,147.0" fill="none" stroke="#0b57a4" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<circle cx="76" cy="200" r="9" fill="#0b57a4"/><path d="M59 230a17 17 0 0 1 34 0z" fill="#0b57a4"/>
+<text x="76" y="250" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700">Hugo</text>
+<polyline points="104,212 196,177.0" fill="none" stroke="#0b57a4" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<rect x="200.0" y="120.0" width="164" height="84" rx="9" fill="#f0e8f8" stroke="#6a3d9a" stroke-width="1.8"/>
+<text x="282" y="149.25" font-size="15" fill="#6a3d9a" text-anchor="middle" font-weight="700">G_Vendes</text>
+<text x="282" y="168.25" font-size="13" fill="#17313a" text-anchor="middle" font-weight="400">grup global</text>
+<text x="282" y="186.25" font-size="13" fill="#17313a" text-anchor="middle" font-weight="400">«qui són»</text>
+<rect x="416.0" y="120.0" width="200" height="84" rx="9" fill="#fdeedd" stroke="#a34700" stroke-width="1.8"/>
+<text x="516" y="148.9" font-size="14" fill="#a34700" text-anchor="middle" font-weight="700">DL_Ofertes_Escriure</text>
+<text x="516" y="167.9" font-size="13" fill="#17313a" text-anchor="middle" font-weight="400">grup local de domini</text>
+<text x="516" y="185.9" font-size="13" fill="#17313a" text-anchor="middle" font-weight="400">«què poden fer»</text>
+<polyline points="366,162 412,162" fill="none" stroke="#6a3d9a" stroke-width="3" stroke-linejoin="round" marker-end="url(#f6a3d9a)"/>
+<polyline points="618,162 660,162" fill="none" stroke="#a34700" stroke-width="3" stroke-linejoin="round" marker-end="url(#fa34700)"/>
+<rect x="664" y="120" width="108" height="84" rx="9" fill="#e0f2f0" stroke="#00695c" stroke-width="1.8"/>
+<path d="M704 131h19l9 9v29h-28z" fill="#ffffff" stroke="#00695c" stroke-width="2"/><path d="M710 146h16m-16 7h16m-16 7h10" stroke="#00695c" stroke-width="2"/>
+<text x="718" y="194" font-size="14" fill="#00695c" text-anchor="middle" font-weight="700">Ofertes</text>
+<text x="76" y="82" font-size="14" fill="#48606a" text-anchor="middle" font-weight="700">Comptes</text>
+<text x="282" y="82" font-size="14" fill="#48606a" text-anchor="middle" font-weight="700">A → G</text>
+<text x="516" y="82" font-size="14" fill="#48606a" text-anchor="middle" font-weight="700">G → DL</text>
+<text x="718" y="82" font-size="14" fill="#48606a" text-anchor="middle" font-weight="700">Permís</text>
+<rect x="28" y="272" width="744" height="84" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="296" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Entra una venedora nova: s&#x27;afegeix a G_Vendes i ja està. No es toca cap carpeta.</text>
+<text x="44" y="318" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Un altre departament hi ha d&#x27;escriure: el seu grup global entra a DL_Ofertes_Escriure.</text>
+<text x="44" y="340" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Vols saber qui té accés? Es miren els membres d&#x27;un sol grup, no els permisos de mil fitxers.</text>
+<text x="400" y="382" font-size="14" fill="#17313a" text-anchor="middle" font-weight="600">Una unitat organitzativa no dona permisos: serveix per ordenar i per aplicar directives.</text>
+</svg>

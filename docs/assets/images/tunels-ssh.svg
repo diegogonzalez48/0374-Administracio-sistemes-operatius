@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">Tres túnels: on s&#x27;escolta i cap a on va</title>
+<desc id="d">Amb l&#x27;opció L s&#x27;escolta al meu equip i s&#x27;arriba a un servei intern. Amb R escolta el servidor i arriba al meu equip. Amb D el meu equip fa de proxy SOCKS per arribar a diversos llocs.</desc>
+<defs><marker id="f00695c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00695c"/></marker><marker id="f0b57a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b57a4"/></marker><marker id="fb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3261e"/></marker></defs>
+<rect x="1" y="1" width="798" height="468" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">Tres túnels: on s&#x27;escolta i cap a on va</text>
+<rect x="28" y="62" width="744" height="102" rx="12" fill="#e0f2f0" stroke="#00695c" stroke-width="1.6"/>
+<text x="42" y="85" font-size="15" fill="#00695c" text-anchor="start" font-weight="700">-L · Porto cap aquí un servei d&#x27;allà</text>
+<text x="758" y="84" font-size="13" fill="#48606a" text-anchor="end" font-weight="400" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">ssh -L 8443:web-intern:443 salt</text>
+<rect x="60" y="99" width="40" height="27" rx="3" fill="#00695c"/><rect x="64" y="103" width="32" height="19" fill="#fff"/><path d="M76 126h8v5h7v4h-22v-4h7z" fill="#00695c"/>
+<text x="112" y="154" font-size="13" fill="#17313a" text-anchor="middle" font-weight="600">escolto al 8443</text>
+<rect x="378" y="98" width="44" height="13" rx="2.5" fill="#00695c"/><circle cx="414" cy="104.5" r="2.4" fill="#fff"/><rect x="384" y="103.2" width="16" height="2.6" fill="#fff"/>
+<rect x="378" y="113" width="44" height="13" rx="2.5" fill="#00695c"/><circle cx="414" cy="119.5" r="2.4" fill="#fff"/><rect x="384" y="118.2" width="16" height="2.6" fill="#fff"/>
+<rect x="378" y="128" width="44" height="13" rx="2.5" fill="#00695c"/><circle cx="414" cy="134.5" r="2.4" fill="#fff"/><rect x="384" y="133.2" width="16" height="2.6" fill="#fff"/>
+<text x="434" y="126" font-size="14" fill="#17313a" text-anchor="start" font-weight="700">salt</text>
+<rect x="140" y="106" width="222" height="22" rx="11" fill="#ffffff" stroke="#00695c" stroke-width="1.8"/>
+<text x="251" y="122" font-size="13" fill="#00695c" text-anchor="middle" font-weight="600">xifrat, pel port 22</text>
+<polyline points="480,118 598,118" fill="none" stroke="#00695c" stroke-width="3" stroke-linejoin="round" marker-end="url(#f00695c)"/>
+<rect x="608" y="94" width="44" height="13" rx="2.5" fill="#48606a"/><circle cx="644" cy="100.5" r="2.4" fill="#fff"/><rect x="614" y="99.2" width="16" height="2.6" fill="#fff"/>
+<rect x="608" y="109" width="44" height="13" rx="2.5" fill="#48606a"/><circle cx="644" cy="115.5" r="2.4" fill="#fff"/><rect x="614" y="114.2" width="16" height="2.6" fill="#fff"/>
+<rect x="608" y="124" width="44" height="13" rx="2.5" fill="#48606a"/><circle cx="644" cy="130.5" r="2.4" fill="#fff"/><rect x="614" y="129.2" width="16" height="2.6" fill="#fff"/>
+<text x="630" y="154" font-size="13" fill="#17313a" text-anchor="middle" font-weight="600">web-intern:443</text>
+<rect x="28" y="174" width="744" height="102" rx="12" fill="#fbe9e7" stroke="#b3261e" stroke-width="1.6"/>
+<text x="42" y="197" font-size="15" fill="#b3261e" text-anchor="start" font-weight="700">-R · Ensenyo allà un servei meu</text>
+<text x="758" y="196" font-size="13" fill="#48606a" text-anchor="end" font-weight="400" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">ssh -R 9000:localhost:3000 salt</text>
+<rect x="60" y="211" width="40" height="27" rx="3" fill="#b3261e"/><rect x="64" y="215" width="32" height="19" fill="#fff"/><path d="M76 238h8v5h7v4h-22v-4h7z" fill="#b3261e"/>
+<text x="112" y="266" font-size="13" fill="#17313a" text-anchor="middle" font-weight="600">el meu 3000</text>
+<rect x="378" y="210" width="44" height="13" rx="2.5" fill="#b3261e"/><circle cx="414" cy="216.5" r="2.4" fill="#fff"/><rect x="384" y="215.2" width="16" height="2.6" fill="#fff"/>
+<rect x="378" y="225" width="44" height="13" rx="2.5" fill="#b3261e"/><circle cx="414" cy="231.5" r="2.4" fill="#fff"/><rect x="384" y="230.2" width="16" height="2.6" fill="#fff"/>
+<rect x="378" y="240" width="44" height="13" rx="2.5" fill="#b3261e"/><circle cx="414" cy="246.5" r="2.4" fill="#fff"/><rect x="384" y="245.2" width="16" height="2.6" fill="#fff"/>
+<text x="434" y="238" font-size="14" fill="#17313a" text-anchor="start" font-weight="700">salt</text>
+<rect x="140" y="218" width="222" height="22" rx="11" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="251" y="234" font-size="13" fill="#b3261e" text-anchor="middle" font-weight="600">xifrat, pel port 22</text>
+<polyline points="600,230 480,230" fill="none" stroke="#b3261e" stroke-width="3" stroke-linejoin="round" marker-end="url(#fb3261e)"/>
+<rect x="610" y="207" width="40" height="27" rx="3" fill="#48606a"/><rect x="614" y="211" width="32" height="19" fill="#fff"/><path d="M626 234h8v5h7v4h-22v-4h7z" fill="#48606a"/>
+<text x="630" y="266" font-size="13" fill="#17313a" text-anchor="middle" font-weight="600">escolta al 9000 del salt</text>
+<rect x="28" y="286" width="744" height="102" rx="12" fill="#e3eefa" stroke="#0b57a4" stroke-width="1.6"/>
+<text x="42" y="309" font-size="15" fill="#0b57a4" text-anchor="start" font-weight="700">-D · Surto a la xarxa des d&#x27;allà</text>
+<text x="758" y="308" font-size="13" fill="#48606a" text-anchor="end" font-weight="400" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">ssh -D 1080 salt</text>
+<rect x="60" y="323" width="40" height="27" rx="3" fill="#0b57a4"/><rect x="64" y="327" width="32" height="19" fill="#fff"/><path d="M76 350h8v5h7v4h-22v-4h7z" fill="#0b57a4"/>
+<text x="112" y="378" font-size="13" fill="#17313a" text-anchor="middle" font-weight="600">SOCKS al 1080</text>
+<rect x="378" y="322" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="414" cy="328.5" r="2.4" fill="#fff"/><rect x="384" y="327.2" width="16" height="2.6" fill="#fff"/>
+<rect x="378" y="337" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="414" cy="343.5" r="2.4" fill="#fff"/><rect x="384" y="342.2" width="16" height="2.6" fill="#fff"/>
+<rect x="378" y="352" width="44" height="13" rx="2.5" fill="#0b57a4"/><circle cx="414" cy="358.5" r="2.4" fill="#fff"/><rect x="384" y="357.2" width="16" height="2.6" fill="#fff"/>
+<text x="434" y="350" font-size="14" fill="#17313a" text-anchor="start" font-weight="700">salt</text>
+<rect x="140" y="330" width="222" height="22" rx="11" fill="#ffffff" stroke="#0b57a4" stroke-width="1.8"/>
+<text x="251" y="346" font-size="13" fill="#0b57a4" text-anchor="middle" font-weight="600">xifrat, pel port 22</text>
+<polyline points="480,342 598,342" fill="none" stroke="#0b57a4" stroke-width="3" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<rect x="608" y="318" width="44" height="13" rx="2.5" fill="#48606a"/><circle cx="644" cy="324.5" r="2.4" fill="#fff"/><rect x="614" y="323.2" width="16" height="2.6" fill="#fff"/>
+<rect x="608" y="333" width="44" height="13" rx="2.5" fill="#48606a"/><circle cx="644" cy="339.5" r="2.4" fill="#fff"/><rect x="614" y="338.2" width="16" height="2.6" fill="#fff"/>
+<rect x="608" y="348" width="44" height="13" rx="2.5" fill="#48606a"/><circle cx="644" cy="354.5" r="2.4" fill="#fff"/><rect x="614" y="353.2" width="16" height="2.6" fill="#fff"/>
+<text x="630" y="378" font-size="13" fill="#17313a" text-anchor="middle" font-weight="600">qualsevol destí</text>
+<rect x="28" y="404" width="744" height="62" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="428" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">-R travessa el tallafocs des de dins: als servidors on no cal, AllowTcpForwarding no.</text>
+<text x="44" y="450" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">L&#x27;últim tram, del salt al destí, ja no va dins de SSH: si el servei no és xifrat, allà es veu.</text>
+</svg>
